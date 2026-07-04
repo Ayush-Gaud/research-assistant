@@ -89,24 +89,24 @@
 
 ## Day 4 – RAG Ingestion Pipeline
 
+### Objectives
+- Build the document ingestion pipeline for the RAG system.
+- Generate embeddings and store paper chunks in a persistent vector database.
+- Verify semantic retrieval from the local knowledge base.
+
 ### Completed
-- Implemented a persistent **ChromaDB** vector store (`rag/store.py`).
-- Built a **token-aware chunking** pipeline using `tiktoken` (500-token chunks with 50-token overlap).
-- Added **local embedding generation** using `BAAI/bge-small-en-v1.5`.
-- Implemented the complete ingestion pipeline (`rag/ingest.py`) to:
-  - Load cached papers
-  - Chunk text
-  - Generate embeddings
-  - Store chunks with metadata in ChromaDB
-- Created `scripts/fetch_corpus.py` to fetch and cache research papers for ingestion.
+- Implemented a persistent ChromaDB vector store.
+- Built a token-aware chunking pipeline using `tiktoken`.
+- Added local embedding generation using `BAAI/bge-small-en-v1.5`.
+- Implemented the complete ingestion pipeline to load, chunk, embed, and store papers.
+- Created a corpus-fetching script to download and cache research papers.
+- Successfully ingested papers and verified semantic retrieval with metadata persistence.
 
-### Verification
-- Successfully ingested papers into ChromaDB.
-- Verified chunk storage and metadata persistence.
-- Performed semantic search and confirmed retrieval of relevant paper chunks for natural language queries.
-
-### Next
-- Build the retrieval module (`rag/retrieval.py`) to expose semantic search as a reusable interface.
+### Learned
+- How vector databases store and index document embeddings.
+- Importance of token-aware chunking for effective retrieval.
+- How embeddings enable semantic search over research papers.
+- How to build an end-to-end ingestion pipeline for a RAG application.
 
 ---
 
@@ -133,3 +133,24 @@
 - How Retrieval-Augmented Generation (RAG) combines retrieval with LLM reasoning.
 - Prompt engineering techniques to reduce hallucinations and enforce grounded responses.
 - Integrating external LLM APIs (Groq) into a Python application.
+
+---
+
+## Day 6 – End-to-End Testing & Evaluation
+
+### Objectives
+- Evaluate the complete RAG pipeline using a diverse set of test questions.
+- Measure retrieval quality and answer correctness.
+- Create a reusable evaluation log for future improvements.
+
+### Completed
+- Built an end-to-end test harness for the RAG pipeline.
+- Tested the system with in-domain, reasoning, and out-of-domain queries.
+- Logged answers, retrieved chunks, and source citations to a JSON file.
+- Added support for manual verdicts and notes for qualitative evaluation.
+
+### Learned
+- How to systematically evaluate a RAG system beyond individual components.
+- Importance of distinguishing retrieval failures from LLM reasoning failures.
+- How structured evaluation logs help track progress as the system evolves.
+- Identified key areas for future improvements, including retrieval quality and reranking.

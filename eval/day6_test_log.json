@@ -1,0 +1,586 @@
+{
+  "run_at": "2026-07-04T23:12:02.388092+00:00",
+  "num_questions": 10,
+  "results": [
+    {
+      "query": "How does LoRA reduce the number of trainable parameters?",
+      "answer": "LoRA reduces the number of trainable parameters by introducing low-rank matrices into the model. Specifically, it freezes the original weights of the model and adapts low-rank decomposition matrices, which leads to a substantial reduction of the adjustable parameters [3, 4].\n\nFormally, instead of optimizing the entire pre-trained weight matrix W0, LoRA adapts two matrices B and A, with r≪min(d, k), where r is the rank of the low-rank decomposition [3].\n\nThe resulting number of trainable parameters in LoRA is |Θ| = 2× ˆLLoRA×dmodel×r, where ˆLLoRA is the number of weight matrices we apply LoRA to [4].",
+      "sources": [
+        {
+          "n": 1,
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "url": "http://arxiv.org/abs/2602.04998v2",
+          "arxiv_id": "2602.04998"
+        },
+        {
+          "n": 2,
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "url": "http://arxiv.org/abs/2411.14961v3",
+          "arxiv_id": "2411.14961"
+        },
+        {
+          "n": 3,
+          "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+          "url": "http://arxiv.org/abs/2602.05988v1",
+          "arxiv_id": "2602.05988"
+        },
+        {
+          "n": 4,
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+          "url": "http://arxiv.org/abs/2106.09685v2",
+          "arxiv_id": "2106.09685"
+        }
+      ],
+      "retrieved_chunks_preview": [
+        {
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "arxiv_id": "2602.04998",
+          "distance": 0.2122,
+          "text_preview": " 128\nand batch size 64 across learning rates. Different methods reach a similar performance level once the\nlearning rate is properly tuned. Each point is averaged over three training runs. We annotate"
+        },
+        {
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "arxiv_id": "2411.14961",
+          "distance": 0.2217,
+          "text_preview": "W1\n∆W\n(2)Refinement\nPre-trained\nWeights A1 A2 A3\n�B′\n�A\n�B′\n ΔB �B\n�A\n(1)Reconstruct\nB1 A1\nA1\nB1\nFigure 1.Illustration of LoRA-FAIR.Instead of directly averag-\ning the local LoRA modulesAk andB k coll"
+        },
+        {
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "arxiv_id": "2602.04998",
+          "distance": 0.232,
+          "text_preview": " throughput [ 18, 72]. Although prior work has optimized LoRA\nhyperparameters, only a few concurrent studies have begun to examine whether LoRA and its variants\nrequire distinct hyperparameter setting"
+        },
+        {
+          "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+          "arxiv_id": "2602.05988",
+          "distance": 0.2328,
+          "text_preview": " performance on natural language processing and now\nshape a new wave of progress in solving complex reasoning\ntasks (Bengio & et al., 2025; Maslej, 2025). However, this\neffectiveness comes with a subs"
+        },
+        {
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+          "arxiv_id": "2106.09685",
+          "distance": 0.2351,
+          "text_preview": " are simply replaced by trainable ones. The resulting number of trainable parameters is\n|Θ| =L×dmodel× (lp +li), whereL is the number of Transformer layers.\nAdapter tuning as proposed in Houlsby et al"
+        }
+      ],
+      "manual_verdict": null,
+      "manual_notes": ""
+    },
+    {
+      "query": "What rank values did the LoRA paper experiment with?",
+      "answer": "The LoRA paper experimented with rank values of 1, 8, 16, 32, 64, and 128 [1, 3].",
+      "sources": [
+        {
+          "n": 1,
+          "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+          "url": "http://arxiv.org/abs/2602.05988v1",
+          "arxiv_id": "2602.05988"
+        },
+        {
+          "n": 2,
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "url": "http://arxiv.org/abs/2602.04998v2",
+          "arxiv_id": "2602.04998"
+        },
+        {
+          "n": 3,
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+          "url": "http://arxiv.org/abs/2106.09685v2",
+          "arxiv_id": "2106.09685"
+        }
+      ],
+      "retrieved_chunks_preview": [
+        {
+          "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+          "arxiv_id": "2602.05988",
+          "distance": 0.2368,
+          "text_preview": ", and\naccuracy for other tasks. We report the average of three runs.\nModel & Method Params MNLI SST2 MRPC CoLA QNLI QQP RTE STSB ALLRoBERTabase(LoRA + Ours - One Layer) 0.025M 80.49 92.85 81.54 51.55 "
+        },
+        {
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "arxiv_id": "2602.04998",
+          "distance": 0.2537,
+          "text_preview": " 128\nand batch size 64 across learning rates. Different methods reach a similar performance level once the\nlearning rate is properly tuned. Each point is averaged over three training runs. We annotate"
+        },
+        {
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "arxiv_id": "2602.04998",
+          "distance": 0.2592,
+          "text_preview": "= 32) and 2.15% (Code, r= 4). Interestingly, however, we observe that the relative performance\nof variants compared to LoRA fluctuates across different ranks within these margins.\nIn particular, PiSSA"
+        },
+        {
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "arxiv_id": "2602.04998",
+          "distance": 0.2606,
+          "text_preview": " batch\nsize, and rank. The statistics over a total of 64 prior\nstudies clearly reveal that hyperparameter search is\nnot a standard practice in the field, with only one\npaper simultaneously considering"
+        },
+        {
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+          "arxiv_id": "2106.09685",
+          "distance": 0.2638,
+          "text_preview": "70.0\nWq,Wv 73.4 73.3 73.7 73.8 73.5\nWq,Wk,Wv,Wo 74.1 73.7 74.0 74.0 73.9\nMultiNLI (±0.1%)\nWq 90.7 90.9 91.1 90.7 90.7\nWq,Wv 91.3 91.4 91.3 91.6 91.4\nWq,Wk,Wv,Wo 91.2 91.7 91.7 91.5 91.4\nTable 6: Valid"
+        }
+      ],
+      "manual_verdict": null,
+      "manual_notes": ""
+    },
+    {
+      "query": "What are the main limitations of LoRA fine-tuning?",
+      "answer": "The main limitations of LoRA fine-tuning mentioned in the excerpts are:\n\n1. LoRA still requires substantial data to adapt effectively to specific downstream tasks [1].\n2. The remaining trainable parameters in LoRA can still pose a prohibitive computational burden [2].\n3. The mechanism behind fine-tuning or LoRA is far from clear, and more principled ways to select weight matrices for LoRA are needed [3].\n4. The rank-deficiency of ∆W suggests that W could be rank-deficient as well, which can be a source of inspiration for future works [3].\n5. Incorporating LoRA into federated LLM fine-tuning reduces the number of trainable parameters, but computation and communication costs are still forced to increase with the LoRA rank [4].\n6. A fixed rank adopted in federated LoRA may be too large for some constrained clients, while being too small for more powerful ones, resulting in underutilized resources [4].\n\nThese limitations highlight the need for further research and development to improve the efficiency and effectiveness of LoRA fine-tuning.",
+      "sources": [
+        {
+          "n": 1,
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "url": "http://arxiv.org/abs/2411.14961v3",
+          "arxiv_id": "2411.14961"
+        },
+        {
+          "n": 2,
+          "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+          "url": "http://arxiv.org/abs/2602.05988v1",
+          "arxiv_id": "2602.05988"
+        },
+        {
+          "n": 3,
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+          "url": "http://arxiv.org/abs/2106.09685v2",
+          "arxiv_id": "2106.09685"
+        },
+        {
+          "n": 4,
+          "title": "Federated Sketching LoRA: A Flexible Framework for Heterogeneous Collaborative Fine-Tuning of LLMs",
+          "url": "http://arxiv.org/abs/2501.19389v4",
+          "arxiv_id": "2501.19389"
+        }
+      ],
+      "retrieved_chunks_preview": [
+        {
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "arxiv_id": "2411.14961",
+          "distance": 0.2164,
+          "text_preview": "W1\n∆W\n(2)Refinement\nPre-trained\nWeights A1 A2 A3\n�B′\n�A\n�B′\n ΔB �B\n�A\n(1)Reconstruct\nB1 A1\nA1\nB1\nFigure 1.Illustration of LoRA-FAIR.Instead of directly averag-\ning the local LoRA modulesAk andB k coll"
+        },
+        {
+          "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+          "arxiv_id": "2602.05988",
+          "distance": 0.2271,
+          "text_preview": " performance on natural language processing and now\nshape a new wave of progress in solving complex reasoning\ntasks (Bengio & et al., 2025; Maslej, 2025). However, this\neffectiveness comes with a subs"
+        },
+        {
+          "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+          "arxiv_id": "2602.05988",
+          "distance": 0.2276,
+          "text_preview": "W∈R d×k as follows:\nW=W 0 + ∆W=W 0 + α\nr BA.(1)\nDespite significantly reducing the number of adjustable pa-\nrameters, the remaining ones can still pose a prohibitive\ncomputational burden. Regardless o"
+        },
+        {
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+          "arxiv_id": "2106.09685",
+          "distance": 0.2297,
+          "text_preview": "cient adapta-\ntion methods, potentially providing orthogonal improvement. 2) The mechanism behind ﬁne-tuning\nor LoRA is far from clear – how are features learned during pre-training transformed to do "
+        },
+        {
+          "title": "Federated Sketching LoRA: A Flexible Framework for Heterogeneous Collaborative Fine-Tuning of LLMs",
+          "arxiv_id": "2501.19389",
+          "distance": 0.23,
+          "text_preview": " undergo-\ning fine-tuning on task-specific data to enhance performance\non specialized or domain-specific applications. However,\nan LLM fine-tuned on a single client often achieves unsat-\nisfactory per"
+        }
+      ],
+      "manual_verdict": null,
+      "manual_notes": ""
+    },
+    {
+      "query": "How does LoRA compare to full fine-tuning in terms of performance?",
+      "answer": "LoRA compares to full fine-tuning in terms of performance as follows:\n\nLoRA significantly reduces the number of trainable parameters by introducing low-rank matrices into the model, allowing for efficient fine-tuning with performance comparable to that of full parameter fine-tuning [1]. However, LoRA still requires substantial data to adapt effectively to specific downstream tasks [1].\n\nIn terms of accuracy, LoRA with our method (Layer-wise LoRA fine-tuning) achieves higher accuracy compared to fine-tuning all layers with LoRA modules, while reducing the number of trainable parameters [4]. Specifically, our method increases accuracy by 5-10% compared to fine-tuning all layers with LoRA modules, as shown in Figure 1 of [4].\n\nThe performance of LoRA also depends on the number of selected layers. Our method exhibits a low predictive performance drop with different numbers of selected layers, and most tasks achieve their highest predictive performance or a value close to it with three or six selected layers [4].\n\nIn summary, LoRA compares favorably to full fine-tuning in terms of performance, with comparable performance and reduced computational resources required. However, the performance of LoRA also depends on the number of selected layers and the LoRA rank, which can be optimized using our method.",
+      "sources": [
+        {
+          "n": 1,
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "url": "http://arxiv.org/abs/2411.14961v3",
+          "arxiv_id": "2411.14961"
+        },
+        {
+          "n": 2,
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "url": "http://arxiv.org/abs/2602.04998v2",
+          "arxiv_id": "2602.04998"
+        },
+        {
+          "n": 3,
+          "title": "Federated Sketching LoRA: A Flexible Framework for Heterogeneous Collaborative Fine-Tuning of LLMs",
+          "url": "http://arxiv.org/abs/2501.19389v4",
+          "arxiv_id": "2501.19389"
+        },
+        {
+          "n": 4,
+          "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+          "url": "http://arxiv.org/abs/2602.05988v1",
+          "arxiv_id": "2602.05988"
+        }
+      ],
+      "retrieved_chunks_preview": [
+        {
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "arxiv_id": "2411.14961",
+          "distance": 0.1867,
+          "text_preview": "W1\n∆W\n(2)Refinement\nPre-trained\nWeights A1 A2 A3\n�B′\n�A\n�B′\n ΔB �B\n�A\n(1)Reconstruct\nB1 A1\nA1\nB1\nFigure 1.Illustration of LoRA-FAIR.Instead of directly averag-\ning the local LoRA modulesAk andB k coll"
+        },
+        {
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "arxiv_id": "2602.04998",
+          "distance": 0.2057,
+          "text_preview": " throughput [ 18, 72]. Although prior work has optimized LoRA\nhyperparameters, only a few concurrent studies have begun to examine whether LoRA and its variants\nrequire distinct hyperparameter setting"
+        },
+        {
+          "title": "Federated Sketching LoRA: A Flexible Framework for Heterogeneous Collaborative Fine-Tuning of LLMs",
+          "arxiv_id": "2501.19389",
+          "distance": 0.2098,
+          "text_preview": " undergo-\ning fine-tuning on task-specific data to enhance performance\non specialized or domain-specific applications. However,\nan LLM fine-tuned on a single client often achieves unsat-\nisfactory per"
+        },
+        {
+          "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+          "arxiv_id": "2602.05988",
+          "distance": 0.211,
+          "text_preview": "W∈R d×k as follows:\nW=W 0 + ∆W=W 0 + α\nr BA.(1)\nDespite significantly reducing the number of adjustable pa-\nrameters, the remaining ones can still pose a prohibitive\ncomputational burden. Regardless o"
+        },
+        {
+          "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+          "arxiv_id": "2602.05988",
+          "distance": 0.2115,
+          "text_preview": ".4462.60±1.91\n6\nLayer-wise LoRA fine-tuning: a similarity metric approach\nFigure 4. Relative performance of our method with different decoder-only models across multiple tasks. Each value is the diffe"
+        }
+      ],
+      "manual_verdict": null,
+      "manual_notes": ""
+    },
+    {
+      "query": "What is federated LoRA and why is aggregation a challenge?",
+      "answer": "Federated LoRA (LoRA) is a technique used in federated learning for fine-tuning large language models (LLMs). However, aggregation is a challenge in federated LoRA.\n\nAccording to [1], existing works on federated LoRA primarily adopt two aggregation strategies: (1) aggregating the LoRA modules as [B;A] (e.g., vanilla Federated LoRA (Zhang et al., 2024)), and (2) aggregating the product BA (e.g., FlexLoRA (Bai et al., 2024)). Both methods have demonstrated effectiveness, but the question of why aggregation is a challenge is not explicitly addressed in [1].\n\nHowever, [2] discusses the challenges of server-side aggregation bias and client-side initialization lag in federated fine-tuning with LoRA. The authors propose LoRA-FAIR to address these challenges, but the specific challenge of aggregation is not directly mentioned.\n\nTherefore, based on the provided excerpts, it is unclear why aggregation is a challenge in federated LoRA.",
+      "sources": [
+        {
+          "n": 1,
+          "title": "Federated Sketching LoRA: A Flexible Framework for Heterogeneous Collaborative Fine-Tuning of LLMs",
+          "url": "http://arxiv.org/abs/2501.19389v4",
+          "arxiv_id": "2501.19389"
+        },
+        {
+          "n": 2,
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "url": "http://arxiv.org/abs/2411.14961v3",
+          "arxiv_id": "2411.14961"
+        }
+      ],
+      "retrieved_chunks_preview": [
+        {
+          "title": "Federated Sketching LoRA: A Flexible Framework for Heterogeneous Collaborative Fine-Tuning of LLMs",
+          "arxiv_id": "2501.19389",
+          "distance": 0.1678,
+          "text_preview": ". Consequently, FSLoRA incurs\nnegligible additional overhead at the server, while maintain-\ning comparable or lower overall complexity than existing\nheterogeneous LoRA baselines (Bai et al., 2024; Wan"
+        },
+        {
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "arxiv_id": "2411.14961",
+          "distance": 0.1722,
+          "text_preview": ". For ex-\nample, Kuang et al. [17] proposes federated fine-tuning with\nall parameters updated, while Sun et al. [32] introduces fed-\nerated fine-tuning with PEFT using prefix-tuning. A closely\nrelated"
+        },
+        {
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "arxiv_id": "2411.14961",
+          "distance": 0.1786,
+          "text_preview": " server-side aggregation\nbias by stacking and transmitting local LoRA modules to\neach client, also underperforms compared to LoRA-FAIR.\nAlthough FLoRA effectively transmits the exact server ag-\ngregat"
+        },
+        {
+          "title": "Federated Sketching LoRA: A Flexible Framework for Heterogeneous Collaborative Fine-Tuning of LLMs",
+          "arxiv_id": "2501.19389",
+          "distance": 0.1899,
+          "text_preview": "participation, incorporating greater diversity in clients’ com-\n7\nFederated Sketching LoRA: A Flexible Framework for Heterogeneous Collaborative Fine-Tuning of LLMs\n2 4 8 16 64\nRank (r)\n84\n86\n88Testin"
+        },
+        {
+          "title": "Federated Sketching LoRA: A Flexible Framework for Heterogeneous Collaborative Fine-Tuning of LLMs",
+          "arxiv_id": "2501.19389",
+          "distance": 0.191,
+          "text_preview": " large for some constrained clients,\nwhile being too small for more powerful ones, resulting in\nunderutilized resources. Consequently, an approach that\nfurther reduces computation and communication ov"
+        }
+      ],
+      "manual_verdict": null,
+      "manual_notes": ""
+    },
+    {
+      "query": "What learning rate strategies work best for LoRA fine-tuning?",
+      "answer": "According to the excerpts, the learning rate strategies that work best for LoRA fine-tuning are:\n\n* Fixing the batch size to a small or medium value and prioritizing learning rate tuning [1].\n* Tuning the learning rate while fixing the batch size, which aligns with the \"scaling rule\" established in SGD literature [1].\n* Considering the scaling relationship between batch size and learning rate to guide initial learning rate selection when configuring different batch sizes [1].\n* Properly tuning the learning rate, which can help different methods achieve similar peak performance [1].\n\nAdditionally, the excerpts suggest that different LoRA methods favor distinct learning rate ranges, and once learning rates are properly tuned, all methods achieve similar peak performance (within 1–2%) [1].",
+      "sources": [
+        {
+          "n": 1,
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "url": "http://arxiv.org/abs/2602.04998v2",
+          "arxiv_id": "2602.04998"
+        }
+      ],
+      "retrieved_chunks_preview": [
+        {
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "arxiv_id": "2602.04998",
+          "distance": 0.1522,
+          "text_preview": " consistent with early findings for neural networks [16]. For example,\nwith PiSSA, fixing the learning rate at 2×10−5 and tuning only the batch size yields a suboptimal\nmaximum accuracy of 16.1%. In c"
+        },
+        {
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "arxiv_id": "2602.04998",
+          "distance": 0.1541,
+          "text_preview": " 128\nand batch size 64 across learning rates. Different methods reach a similar performance level once the\nlearning rate is properly tuned. Each point is averaged over three training runs. We annotate"
+        },
+        {
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "arxiv_id": "2602.04998",
+          "distance": 0.1561,
+          "text_preview": " throughput [ 18, 72]. Although prior work has optimized LoRA\nhyperparameters, only a few concurrent studies have begun to examine whether LoRA and its variants\nrequire distinct hyperparameter setting"
+        },
+        {
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "arxiv_id": "2602.04998",
+          "distance": 0.1617,
+          "text_preview": "Abstract\nLow-Rank Adaptation (LoRA) is the prevailing approach for efficient large lan-\nguage model (LLM) fine-tuning. Building on this paradigm, recent studies have\nproposed alternative initializatio"
+        },
+        {
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "arxiv_id": "2602.04998",
+          "distance": 0.1617,
+          "text_preview": ", LoRA+ [ 59] assigns different learning rates to\nA and B, whilescaled AdamW[ 95] introduces an r×r preconditioner into each gradient step.\nLoRA-Pro [96] further adjusts the gradients of LoRA so that "
+        }
+      ],
+      "manual_verdict": null,
+      "manual_notes": ""
+    },
+    {
+      "query": "Summarize the key contribution of the LoRA-FAIR paper.",
+      "answer": "k=1\n∆B\n¯A\n−\nS\nk=1\npkBkAk\n¯A\n∆B\n¯A\n−\nS\nk=1\npkBkAk\n¯A\n(4)\nThe server then computes the refined global modules ¯A\nand ¯B+ ∆B, which are distributed to the clients for the\nnext round of fine-tuning.\nClient Side.At round t+ 1, each client k receives the\nrefined global modules ¯A and ¯B+ ∆B from the server.\nThe client initializes its LoRA module as Bk = ¯B′ and Ak =\n¯A, while keeping the pre-trained model fixed. The client\nthen fine-tunes the LoRA module using the following objective\nfunction:\nmin\nBk\nAk\nL\n(Bk\nAk)\n+\nλ\n∥Bk\n¯B′∥2\n(5)\nwhere L is the loss function, λ is the regularization term,\nand Bk¯B′ is the difference between the client’s local LoRA\nmatrix and the server’s refined global LoRA matrix.\nThe client then updates its LoRA module using the gradient\ndescent algorithm.\n4. LoRA-FAIR\n4.1. LoRA-FAIR for Challenge 1\nThe first challenge is server-side aggregation bias, which\noccurs when the server aggregates local LoRA matrices\nfrom clients using direct averaging. This leads to a diver-\ngence between the aggregated update and the ideal global\nupdate, resulting in a biased server-generated update.\n4.2. LoRA-FAIR for Challenge 2\nThe second challenge is client-side initialization lag,\nwhich occurs when clients initialize their LoRA modules\nusing outdated global information. This results in a discon-\ntinuity between rounds, hindering the effectiveness of\nlocal fine-tuning.\nThe key contribution of LoRA-FAIR is to address these\ntwo challenges by introducing a residual correction term\n∆B and a regularization term in the objective function.\nLoRA-FAIR refines the server-side aggregation by com-\nputing a residual update that minimizes the difference\nbetween the aggregated update and the ideal global update.\nLoRA-FAIR also addresses the client-side initialization\nlag by adopting the principle ofAvg-Initial, which pre-\nvents the client’s local LoRA matrix from deviating ex-\ncessively from the server’s refined global LoRA matrix.\nThis approach maintains continuity between rounds, al-\nlowing clients to build upon a stable and consistent ini-\ntialization that incorporates both local updates and global\ninsights.\nThe key contribution of LoRA-FAIR is to address server-side aggregation bias and client-side initialization lag by introducing a residual correction term ∆B and a regularization term in the objective function.",
+      "sources": [
+        {
+          "n": 1,
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "url": "http://arxiv.org/abs/2411.14961v3",
+          "arxiv_id": "2411.14961"
+        },
+        {
+          "n": 2,
+          "title": "Federated Sketching LoRA: A Flexible Framework for Heterogeneous Collaborative Fine-Tuning of LLMs",
+          "url": "http://arxiv.org/abs/2501.19389v4",
+          "arxiv_id": "2501.19389"
+        }
+      ],
+      "retrieved_chunks_preview": [
+        {
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "arxiv_id": "2411.14961",
+          "distance": 0.3204,
+          "text_preview": ".\nFor the feature and label non-IID experiments, we consider\nthat 18 clients participate in each communication round to\nsimulate a partial participation setting.\nBaselines.To evaluate the performance "
+        },
+        {
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "arxiv_id": "2411.14961",
+          "distance": 0.3338,
+          "text_preview": " 32, highlighting the limi-\ntations of its approach, which involves direct updates to the\npre-trained model. We observe that increasing the LoRA\nrank does not necessarily lead to better final performa"
+        },
+        {
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "arxiv_id": "2411.14961",
+          "distance": 0.3342,
+          "text_preview": " local dataset. The\nclient initializes its LoRA module as Bk = ¯B′ and Ak =\n¯A, while keeping the pre-trained model fixed.\n4.1. LoRA-FAIR for Challenge 1\nLoRA-FAIR tackles the server-side aggregation "
+        },
+        {
+          "title": "Federated Sketching LoRA: A Flexible Framework for Heterogeneous Collaborative Fine-Tuning of LLMs",
+          "arxiv_id": "2501.19389",
+          "distance": 0.3417,
+          "text_preview": "participation, incorporating greater diversity in clients’ com-\n7\nFederated Sketching LoRA: A Flexible Framework for Heterogeneous Collaborative Fine-Tuning of LLMs\n2 4 8 16 64\nRank (r)\n84\n86\n88Testin"
+        },
+        {
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "arxiv_id": "2411.14961",
+          "distance": 0.3456,
+          "text_preview": "To illustrate the process, consider a FL setup with K\nclients participating in fine-tuning at round t+ 1 .\nServer Side.After fine-tuning in round t, each client k\nsends its locally fine-tuned LoRA mod"
+        }
+      ],
+      "manual_verdict": null,
+      "manual_notes": ""
+    },
+    {
+      "query": "What is the capital of India?",
+      "answer": "Unfortunately, the provided excerpts do not contain any information about the capital of India.",
+      "sources": [
+        {
+          "n": 1,
+          "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+          "url": "http://arxiv.org/abs/2005.11401v4",
+          "arxiv_id": "2005.11401"
+        },
+        {
+          "n": 2,
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+          "url": "http://arxiv.org/abs/2106.09685v2",
+          "arxiv_id": "2106.09685"
+        }
+      ],
+      "retrieved_chunks_preview": [
+        {
+          "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+          "arxiv_id": "2005.11401",
+          "distance": 0.5477,
+          "text_preview": "%\nTable 6: Ablations on the dev set. As FEVER is a classiﬁcation task, both RAG models are equivalent.\nModel NQ TQA WQ CT Jeopardy-QGen MSMarco FVR-3 FVR-2\nExact Match B-1 QB-1 R-L B-1 Label Accuracy\n"
+        },
+        {
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+          "arxiv_id": "2106.09685",
+          "distance": 0.5495,
+          "text_preview": "IDEr\nGPT-2 M (FT)* 354.92M 68.2 8.62 46.2 71.0 2.47\nGPT-2 M (AdapterL)* 0.37M 66.3 8.41 45.0 69.8 2.40\nGPT-2 M (AdapterL)* 11.09M 68.9 8.71 46.1 71.3 2.47\nGPT-2 M (AdapterH) 11.09M 67.3±.6 8.50±.07 46"
+        },
+        {
+          "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+          "arxiv_id": "2005.11401",
+          "distance": 0.5515,
+          "text_preview": "-S The currency needed in Scotland is the pound sterling.\nJeopardy\nQuestion\nGener\n-ation\nWashington\nBART ?This state has the largest number of counties in the U.S.\nRAG-T It’s the only U.S. state named"
+        },
+        {
+          "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+          "arxiv_id": "2005.11401",
+          "distance": 0.5534,
+          "text_preview": "ﬁc knowledge stored in the parametric memory.\n4.4 Fact Veriﬁcation\nTable 2 shows our results on FEVER. For 3-way classiﬁcation, RAG scores are within 4.3% of\nstate-of-the-art models, which are complex"
+        },
+        {
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+          "arxiv_id": "2106.09685",
+          "distance": 0.5563,
+          "text_preview": " on GPT-3 175B, which corresponds to r = 8 if we adapt one type of attention weights or\nr = 4 if we adapt two types, for all 96 layers. The result is presented in Table 5.\n# of Trainable Parameters = "
+        }
+      ],
+      "manual_verdict": null,
+      "manual_notes": ""
+    },
+    {
+      "query": "How do I train a diffusion model from scratch?",
+      "answer": "Unfortunately, the provided excerpts do not contain enough information to train a diffusion model from scratch. However, we can infer some general steps and techniques that might be useful.\n\nTo train a diffusion model from scratch, we would need to follow the general steps of training a deep neural network, such as initializing the model's weights, defining the loss function, and optimizing the model's parameters. However, the provided excerpts do not provide specific guidance on these steps.\n\nOne excerpt [1] mentions training a diffusion model on a specific task (cinematic scene synthesis) using a pre-trained model (Wan2.1 I2V) and fine-tuning it using LoRA. However, this excerpt does not provide information on how to train the model from scratch.\n\nAnother excerpt [2] discusses the use of very large dropout rates during fine-tuning, but it does not provide information on how to train a model from scratch.\n\nA third excerpt [3] discusses the LoRA approach, which is used for fine-tuning pre-trained models, but it does not provide information on how to train a model from scratch.\n\nTherefore, I must conclude that the provided excerpts do not contain enough information to train a diffusion model from scratch.",
+      "sources": [
+        {
+          "n": 1,
+          "title": "Fine-Tuning Open Video Generators for Cinematic Scene Synthesis: A Small-Data Pipeline with LoRA and Wan2.1 I2V",
+          "url": "http://arxiv.org/abs/2510.27364v1",
+          "arxiv_id": "2510.27364"
+        },
+        {
+          "n": 2,
+          "title": "Fine-tuning with Very Large Dropout",
+          "url": "http://arxiv.org/abs/2403.00946v3",
+          "arxiv_id": "2403.00946"
+        },
+        {
+          "n": 3,
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+          "url": "http://arxiv.org/abs/2106.09685v2",
+          "arxiv_id": "2106.09685"
+        }
+      ],
+      "retrieved_chunks_preview": [
+        {
+          "title": "Fine-Tuning Open Video Generators for Cinematic Scene Synthesis: A Small-Data Pipeline with LoRA and Wan2.1 I2V",
+          "arxiv_id": "2510.27364",
+          "distance": 0.2562,
+          "text_preview": " pans, zooms, and actor movement continuity. We\ntrained the model on 33-frame temporal windows (≈1.4s @\n24 FPS) to capture micro-motion segments. Short windows\nlimit overfitting and allow the model to"
+        },
+        {
+          "title": "Fine-tuning with Very Large Dropout",
+          "arxiv_id": "2403.00946",
+          "distance": 0.267,
+          "text_preview": "Abstract\nIt is impossible today to pretend that the prac-\ntice of machine learning is always compatible\nwith the idea that training and testing data fol-\nlow the same distribution. Several authors hav"
+        },
+        {
+          "title": "Fine-Tuning Open Video Generators for Cinematic Scene Synthesis: A Small-Data Pipeline with LoRA and Wan2.1 I2V",
+          "arxiv_id": "2510.27364",
+          "distance": 0.2724,
+          "text_preview": ") and design a training loop optimized for data efficiency\nand stability.\nDisclosure and Ethical Statement.This research was con-\nducted by the Hagia AI Research Collective in collaboration\nwithAy Yap"
+        },
+        {
+          "title": "Fine-tuning with Very Large Dropout",
+          "arxiv_id": "2403.00946",
+          "distance": 0.2777,
+          "text_preview": " constructed\ndataset, make this condition relatively easy to achieve. Thus\nprovide a large space to apply this very-large dropout ap-\nproach.\nIn this section, we study this condition precisely. We fir"
+        },
+        {
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+          "arxiv_id": "2106.09685",
+          "distance": 0.2815,
+          "text_preview": ". (2020) which show that the learned\nover-parametrized models in fact reside on a low intrinsic dimension. We hypothesize that the\nchange in weights during model adaptation also has a low “intrinsic r"
+        }
+      ],
+      "manual_verdict": null,
+      "manual_notes": ""
+    },
+    {
+      "query": "What datasets were used to evaluate LoRA in the original paper?",
+      "answer": "The original paper [1] used WikiSQL and MultiNLI datasets to evaluate LoRA.",
+      "sources": [
+        {
+          "n": 1,
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+          "url": "http://arxiv.org/abs/2106.09685v2",
+          "arxiv_id": "2106.09685"
+        },
+        {
+          "n": 2,
+          "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+          "url": "http://arxiv.org/abs/2602.05988v1",
+          "arxiv_id": "2602.05988"
+        },
+        {
+          "n": 3,
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "url": "http://arxiv.org/abs/2602.04998v2",
+          "arxiv_id": "2602.04998"
+        },
+        {
+          "n": 4,
+          "title": "Federated Sketching LoRA: A Flexible Framework for Heterogeneous Collaborative Fine-Tuning of LLMs",
+          "url": "http://arxiv.org/abs/2501.19389v4",
+          "arxiv_id": "2501.19389"
+        },
+        {
+          "n": 5,
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "url": "http://arxiv.org/abs/2411.14961v3",
+          "arxiv_id": "2411.14961"
+        }
+      ],
+      "retrieved_chunks_preview": [
+        {
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+          "arxiv_id": "2106.09685",
+          "distance": 0.2629,
+          "text_preview": "70.0\nWq,Wv 73.4 73.3 73.7 73.8 73.5\nWq,Wk,Wv,Wo 74.1 73.7 74.0 74.0 73.9\nMultiNLI (±0.1%)\nWq 90.7 90.9 91.1 90.7 90.7\nWq,Wv 91.3 91.4 91.3 91.6 91.4\nWq,Wk,Wv,Wo 91.2 91.7 91.7 91.5 91.4\nTable 6: Valid"
+        },
+        {
+          "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+          "arxiv_id": "2602.05988",
+          "distance": 0.2662,
+          "text_preview": "M 86.85 91.44 78.43 61.11 92.32 90.69 58.24 85.46 80.82DeBERTa-v3base(Ours + LoRA) 0.66M 89.93 94.84 89.38 67.16 93.80 91.93 87.84 90.90 88.23\nRoBERTabase(Full FT) 125M 87.60 94.80 90.20 63.60 92.80 9"
+        },
+        {
+          "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+          "arxiv_id": "2602.04998",
+          "distance": 0.2686,
+          "text_preview": "max (Normalized by LoRA)\nDensity\nLoRA\nPiSSA\nInit[AB]\nOLoRA\nMiLoRA\nLoRA-GA\nFigure 5: Distributions of the ratios of\nthe top loss Hessian eigenvalues relative to\nLoRA for Query projection matrices acros"
+        },
+        {
+          "title": "Federated Sketching LoRA: A Flexible Framework for Heterogeneous Collaborative Fine-Tuning of LLMs",
+          "arxiv_id": "2501.19389",
+          "distance": 0.2696,
+          "text_preview": "2024; Wang et al., 2024), we adopt Dirichlet-based parti-\ntioning for dataset splits. The number of clients is set to\n20 in the main manuscript and increased to 50 and 100 in\nAppendix E. Further detai"
+        },
+        {
+          "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+          "arxiv_id": "2411.14961",
+          "distance": 0.2697,
+          "text_preview": " 32, highlighting the limi-\ntations of its approach, which involves direct updates to the\npre-trained model. We observe that increasing the LoRA\nrank does not necessarily lead to better final performa"
+        }
+      ],
+      "manual_verdict": null,
+      "manual_notes": ""
+    }
+  ]
+}

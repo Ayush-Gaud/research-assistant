@@ -5,11 +5,31 @@ from collections import OrderedDict
 from rag.retrieve import retrieve, RetrievedChunk
 
 from dotenv import load_dotenv
-from groq import Groq
+from groq import Groq, RateLimitError
 
 load_dotenv()
 _client = Groq()
-LLM_MODEL = "llama-3.3-70b-versatile"
+LLM_MODEL = "llama-3.1-8b-instant"  # llama-3.3-70b-versatile
+
+def _call_llm_with_retry(messages, max_retries=2, base_wait=15):
+    """
+    Call Groq with basic retry on rate limits.
+    On daily-limit errors (long wait times), retrying won't help within a test run —
+    this mainly protects against short per-minute limit blips.
+    """
+    for attempt in range(max_retries + 1):
+        try:
+            return _client.chat.completions.create(
+                model=LLM_MODEL,
+                messages=messages,
+                temperature=0,
+            )
+        except RateLimitError as e:
+            if attempt == max_retries:
+                raise
+            wait = base_wait * (attempt + 1)
+            print(f"[rate limit] retrying in {wait}s... ({e})")
+            time.sleep(wait)
 
 SYSTEM_PROMPT = """You are a research assistant answering questions using only the provided paper excerpts.
 
@@ -17,6 +37,13 @@ Rules:
 - Only use information from the provided excerpts. Do not use outside knowledge.
 - If the excerpts don't contain enough information to answer, say so explicitly.
 - Cite sources inline using [n] notation matching the excerpt numbers given.
+- Excerpts come from DIFFERENT papers. Never merge findings from different papers into
+  a single claim unless the question explicitly asks for a comparison. If a question refers
+  to "the X paper" ambiguously and multiple distinct papers could match, say which paper you
+  are answering about and note the ambiguity rather than blending results.
+- NEVER copy or repeat excerpt text verbatim, including equations, tables, or formatting
+  artifacts. Always paraphrase in your own words. Do not include raw excerpt content in
+  your answer under any circumstance.
 - Be concise and precise. Do not pad the answer with filler.
 """
 
@@ -67,16 +94,15 @@ Excerpts:
 
 Answer the question using only the excerpts above. Cite using [n]."""
 
-    response = _client.chat.completions.create(
-        model=LLM_MODEL,
-        messages=[
+    try:
+        response = _call_llm_with_retry([
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_prompt},
-        ],
-        temperature=0,
-    )
+        ])
+        answer_text = response.choices[0].message.content
+    except RateLimitError as e:
+        answer_text = f"[ERROR: rate limit hit, could not generate answer — {e}]"
 
-    answer_text = response.choices[0].message.content
 
     sources = [
         {"n": i, "title": paper_chunks[0].title, "url": paper_chunks[0].url, "arxiv_id": arxiv_id}

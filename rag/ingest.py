@@ -8,6 +8,7 @@ and stores them inside ChromaDB.
 """
 
 import os
+import re
 import glob
 import json
 from typing import List, Dict
@@ -31,6 +32,18 @@ def build_chunk_metadata(paper: Dict, chunk_index: int, source: str) -> Dict:
         "source": source,
     }
 
+def clean_paper_text(text: str) -> str:
+    """Strip common low-value sections before chunking."""
+    # Cut everything from the References section onward
+    text = re.split(r'\n\s*References\s*\n', text, maxsplit=1, flags=re.IGNORECASE)[0]
+    # Also drop a likely title/author/affiliation header block:
+    # heuristic — if the text starts with the paper title repeated (common in PDF extraction)
+    # followed by short author-name lines, skip past the first "Abstract" marker if present.
+    abstract_match = re.search(r'\n\s*Abstract\s*\n', text, flags=re.IGNORECASE)
+    if abstract_match and abstract_match.start() < 1500:  # only if header is short/near the top
+        text = text[abstract_match.start():]
+
+    return text
 
 def ingest_paper(paper: Dict, store: VectorStore, force: bool = False) -> int:
     """
@@ -42,6 +55,10 @@ def ingest_paper(paper: Dict, store: VectorStore, force: bool = False) -> int:
     if not force and store.paper_already_ingested(arxiv_id):
         print(f"[skip] {arxiv_id} already ingested.")
         return 0
+    
+    if force:
+        store.delete_paper(arxiv_id)  # clear stale chunks before re-adding
+
 
     # Prefer full text if available and non-trivial, else fall back to abstract
     source = (
@@ -49,6 +66,7 @@ def ingest_paper(paper: Dict, store: VectorStore, force: bool = False) -> int:
     )
     source_name = "full_text" if paper.get("full_text_fetched") else "abstract"
 
+    source = clean_paper_text(source)
     chunks = chunk_text(source)
     if not chunks:
         print(f"[warn] {arxiv_id} produced 0 chunks, skipping.")
