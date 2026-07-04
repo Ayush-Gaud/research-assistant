@@ -107,3 +107,27 @@
 
 ### Next
 - Build the retrieval module (`rag/retrieval.py`) to expose semantic search as a reusable interface.
+
+# Day 5 – Retrieval & Answer Generation
+
+## Objectives
+- Implement semantic retrieval from the local ChromaDB vector store.
+- Build an end-to-end Retrieval-Augmented Generation (RAG) pipeline.
+- Generate grounded answers using an LLM with proper source citations.
+
+## Completed
+- Implemented `rag/retrieve.py` to retrieve the most relevant paper chunks using semantic search.
+- Implemented `rag/answer.py` to:
+  - Retrieve relevant chunks.
+  - Construct a context-aware prompt.
+  - Generate answers using the Groq API.
+  - Return answers with cited sources.
+- Successfully tested the complete RAG pipeline on research-related queries.
+- Verified that the assistant responds with grounded answers based only on retrieved paper excerpts.
+
+## Learned
+- How semantic retrieval works using vector embeddings.
+- Importance of using the same embedding model for ingestion and retrieval.
+- How Retrieval-Augmented Generation (RAG) combines retrieval with LLM reasoning.
+- Prompt engineering techniques to reduce hallucinations and enforce grounded responses.
+- Integrating external LLM APIs (Groq) into a Python application.
