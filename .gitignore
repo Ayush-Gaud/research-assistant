@@ -1,7 +1,22 @@
+# Virtual environment
 venv/
+
+# Python cache
 __pycache__/
 *.pyc
-data/chroma/
-data/raw/
+
+# Environment variables
 .env
+
+# VS Code
 .vscode/
+
+# Chroma database
+data/chroma/
+
+# Downloaded papers 
+data/raw/
+
+# OS files
+.DS_Store
+Thumbs.db
