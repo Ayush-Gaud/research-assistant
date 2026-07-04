@@ -1,5 +1,7 @@
 venv/
 __pycache__/
 *.pyc
+data/chroma/
+data/raw/
 .env
 .vscode/
