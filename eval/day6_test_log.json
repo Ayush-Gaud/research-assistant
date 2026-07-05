@@ -1,10 +1,10 @@
 {
-  "run_at": "2026-07-04T23:12:02.388092+00:00",
+  "run_at": "2026-07-05T13:46:23.196614+00:00",
   "num_questions": 10,
   "results": [
     {
       "query": "How does LoRA reduce the number of trainable parameters?",
-      "answer": "LoRA reduces the number of trainable parameters by introducing low-rank matrices into the model. Specifically, it freezes the original weights of the model and adapts low-rank decomposition matrices, which leads to a substantial reduction of the adjustable parameters [3, 4].\n\nFormally, instead of optimizing the entire pre-trained weight matrix W0, LoRA adapts two matrices B and A, with r≪min(d, k), where r is the rank of the low-rank decomposition [3].\n\nThe resulting number of trainable parameters in LoRA is |Θ| = 2× ˆLLoRA×dmodel×r, where ˆLLoRA is the number of weight matrices we apply LoRA to [4].",
+      "answer": "LoRA reduces the number of trainable parameters by introducing low-rank matrices into the model [2]. Specifically, it adapts two matrices, B and A, with a rank significantly smaller than the parameters of the pre-trained model, W [3]. The number of trainable parameters in LoRA is determined by the rank and the shape of the original weights, given by |Θ| = 2× ˆLLoRA×dmodel×r [4], which is substantially less than the number of parameters in the original model. By freezing the original weights and only updating the low-rank matrices, LoRA achieves a significant reduction in the number of adjustable parameters [3].",
       "sources": [
         {
           "n": 1,
@@ -63,12 +63,12 @@
           "text_preview": " are simply replaced by trainable ones. The resulting number of trainable parameters is\n|Θ| =L×dmodel× (lp +li), whereL is the number of Transformer layers.\nAdapter tuning as proposed in Houlsby et al"
         }
       ],
-      "manual_verdict": null,
+      "manual_verdict": "Pass",
       "manual_notes": ""
     },
     {
       "query": "What rank values did the LoRA paper experiment with?",
-      "answer": "The LoRA paper experimented with rank values of 1, 8, 16, 32, 64, and 128 [1, 3].",
+      "answer": "The LoRA paper experiment with various rank values, including 1, 8, and 64, as shown in the results on WikiSQL and MultiNLI datasets [3]. Additionally, the paper mentions that increasing the rank does not necessarily cover a more meaningful subspace, suggesting that a low-rank adaptation matrix may be sufficient [3]. Another excerpt mentions that the relative performance of LoRA variants compared to vanilla LoRA fluctuates across different ranks, with some variants performing better at higher or lower ranks [2]. Specifically, ranks of 8, 32, 64, 128, and 256 are mentioned in the context of comparing the performance of different LoRA variants [2].",
       "sources": [
         {
           "n": 1,
@@ -121,12 +121,12 @@
           "text_preview": "70.0\nWq,Wv 73.4 73.3 73.7 73.8 73.5\nWq,Wk,Wv,Wo 74.1 73.7 74.0 74.0 73.9\nMultiNLI (±0.1%)\nWq 90.7 90.9 91.1 90.7 90.7\nWq,Wv 91.3 91.4 91.3 91.6 91.4\nWq,Wk,Wv,Wo 91.2 91.7 91.7 91.5 91.4\nTable 6: Valid"
         }
       ],
-      "manual_verdict": null,
+      "manual_verdict": "Pass",
       "manual_notes": ""
     },
     {
       "query": "What are the main limitations of LoRA fine-tuning?",
-      "answer": "The main limitations of LoRA fine-tuning mentioned in the excerpts are:\n\n1. LoRA still requires substantial data to adapt effectively to specific downstream tasks [1].\n2. The remaining trainable parameters in LoRA can still pose a prohibitive computational burden [2].\n3. The mechanism behind fine-tuning or LoRA is far from clear, and more principled ways to select weight matrices for LoRA are needed [3].\n4. The rank-deficiency of ∆W suggests that W could be rank-deficient as well, which can be a source of inspiration for future works [3].\n5. Incorporating LoRA into federated LLM fine-tuning reduces the number of trainable parameters, but computation and communication costs are still forced to increase with the LoRA rank [4].\n6. A fixed rank adopted in federated LoRA may be too large for some constrained clients, while being too small for more powerful ones, resulting in underutilized resources [4].\n\nThese limitations highlight the need for further research and development to improve the efficiency and effectiveness of LoRA fine-tuning.",
+      "answer": "The main limitations of LoRA fine-tuning include requiring substantial data to adapt effectively to specific downstream tasks [1], and despite reducing the number of trainable parameters, the remaining ones can still pose a prohibitive computational burden [2]. Additionally, the rank-deficiency of the update matrix suggests that the pre-trained weight matrix could also be rank-deficient, which can be a source of inspiration for future works [3]. Furthermore, incorporating LoRA into federated fine-tuning reduces the number of trainable parameters, but computation and communication costs still increase with the LoRA rank, posing challenges when complex tasks demand higher-rank LoRA modules, particularly on resource-constrained clients [4].",
       "sources": [
         {
           "n": 1,
@@ -185,12 +185,12 @@
           "text_preview": " undergo-\ning fine-tuning on task-specific data to enhance performance\non specialized or domain-specific applications. However,\nan LLM fine-tuned on a single client often achieves unsat-\nisfactory per"
         }
       ],
-      "manual_verdict": null,
+      "manual_verdict": "Pass",
       "manual_notes": ""
     },
     {
       "query": "How does LoRA compare to full fine-tuning in terms of performance?",
-      "answer": "LoRA compares to full fine-tuning in terms of performance as follows:\n\nLoRA significantly reduces the number of trainable parameters by introducing low-rank matrices into the model, allowing for efficient fine-tuning with performance comparable to that of full parameter fine-tuning [1]. However, LoRA still requires substantial data to adapt effectively to specific downstream tasks [1].\n\nIn terms of accuracy, LoRA with our method (Layer-wise LoRA fine-tuning) achieves higher accuracy compared to fine-tuning all layers with LoRA modules, while reducing the number of trainable parameters [4]. Specifically, our method increases accuracy by 5-10% compared to fine-tuning all layers with LoRA modules, as shown in Figure 1 of [4].\n\nThe performance of LoRA also depends on the number of selected layers. Our method exhibits a low predictive performance drop with different numbers of selected layers, and most tasks achieve their highest predictive performance or a value close to it with three or six selected layers [4].\n\nIn summary, LoRA compares favorably to full fine-tuning in terms of performance, with comparable performance and reduced computational resources required. However, the performance of LoRA also depends on the number of selected layers and the LoRA rank, which can be optimized using our method.",
+      "answer": "LoRA's performance is comparable to that of full fine-tuning, as it significantly reduces the number of trainable parameters while maintaining similar performance [1]. This is achieved by introducing low-rank matrices into the model, allowing for efficient fine-tuning with reduced computational resources. In some cases, LoRA can even match or surpass the performance of full fine-tuning, especially when properly tuned [2]. Additionally, layer-wise LoRA fine-tuning can further reduce the number of trainable parameters while preserving predictive performance, making it a suitable approach for various computational budgets [4]. Overall, LoRA offers a flexible and efficient alternative to full fine-tuning, with comparable performance in many cases.",
       "sources": [
         {
           "n": 1,
@@ -249,12 +249,12 @@
           "text_preview": ".4462.60±1.91\n6\nLayer-wise LoRA fine-tuning: a similarity metric approach\nFigure 4. Relative performance of our method with different decoder-only models across multiple tasks. Each value is the diffe"
         }
       ],
-      "manual_verdict": null,
+      "manual_verdict": "Pass",
       "manual_notes": ""
     },
     {
       "query": "What is federated LoRA and why is aggregation a challenge?",
-      "answer": "Federated LoRA (LoRA) is a technique used in federated learning for fine-tuning large language models (LLMs). However, aggregation is a challenge in federated LoRA.\n\nAccording to [1], existing works on federated LoRA primarily adopt two aggregation strategies: (1) aggregating the LoRA modules as [B;A] (e.g., vanilla Federated LoRA (Zhang et al., 2024)), and (2) aggregating the product BA (e.g., FlexLoRA (Bai et al., 2024)). Both methods have demonstrated effectiveness, but the question of why aggregation is a challenge is not explicitly addressed in [1].\n\nHowever, [2] discusses the challenges of server-side aggregation bias and client-side initialization lag in federated fine-tuning with LoRA. The authors propose LoRA-FAIR to address these challenges, but the specific challenge of aggregation is not directly mentioned.\n\nTherefore, based on the provided excerpts, it is unclear why aggregation is a challenge in federated LoRA.",
+      "answer": "Federated LoRA is a method for collaborative fine-tuning of large language models in a federated learning setting, where multiple clients update their local models and share the updates with a central server [1]. However, aggregation of these updates is a challenge, as existing methods have limitations, such as introducing additional computational overhead or lacking theoretical justification [1]. According to [1], there are two common aggregation strategies: aggregating the LoRA modules as [B;A] or aggregating the product BA, both of which have demonstrated effectiveness but have their own drawbacks. The challenge of aggregation is further complicated by the heterogeneity of client resources and the need to adapt to constrained client capabilities [1]. Another work [2] also discusses the challenges of federated LoRA, including server-side aggregation bias and client initialization lag, highlighting the need for more effective aggregation methods.",
       "sources": [
         {
           "n": 1,
@@ -301,12 +301,12 @@
           "text_preview": " large for some constrained clients,\nwhile being too small for more powerful ones, resulting in\nunderutilized resources. Consequently, an approach that\nfurther reduces computation and communication ov"
         }
       ],
-      "manual_verdict": null,
+      "manual_verdict": "Pass",
       "manual_notes": ""
     },
     {
       "query": "What learning rate strategies work best for LoRA fine-tuning?",
-      "answer": "According to the excerpts, the learning rate strategies that work best for LoRA fine-tuning are:\n\n* Fixing the batch size to a small or medium value and prioritizing learning rate tuning [1].\n* Tuning the learning rate while fixing the batch size, which aligns with the \"scaling rule\" established in SGD literature [1].\n* Considering the scaling relationship between batch size and learning rate to guide initial learning rate selection when configuring different batch sizes [1].\n* Properly tuning the learning rate, which can help different methods achieve similar peak performance [1].\n\nAdditionally, the excerpts suggest that different LoRA methods favor distinct learning rate ranges, and once learning rates are properly tuned, all methods achieve similar peak performance (within 1–2%) [1].",
+      "answer": "The learning rate strategy that works best for LoRA fine-tuning involves tuning the learning rate while considering the batch size, as the optimal learning rate scales proportionally with batch size [1]. It is recommended to prioritize learning rate tuning while fixing the batch size to a small or medium value when computational resources are limited [1]. Additionally, different LoRA methods favor distinct learning rate ranges, and once learning rates are properly tuned, all methods achieve similar peak performance [1]. The optimal learning rate is also intrinsically tied to the curvature of the loss landscape, typically scaling inversely with the Hessian's maximum eigenvalue [1].",
       "sources": [
         {
           "n": 1,
@@ -347,12 +347,12 @@
           "text_preview": ", LoRA+ [ 59] assigns different learning rates to\nA and B, whilescaled AdamW[ 95] introduces an r×r preconditioner into each gradient step.\nLoRA-Pro [96] further adjusts the gradients of LoRA so that "
         }
       ],
-      "manual_verdict": null,
+      "manual_verdict": "Pass",
       "manual_notes": ""
     },
     {
       "query": "Summarize the key contribution of the LoRA-FAIR paper.",
-      "answer": "k=1\n∆B\n¯A\n−\nS\nk=1\npkBkAk\n¯A\n∆B\n¯A\n−\nS\nk=1\npkBkAk\n¯A\n(4)\nThe server then computes the refined global modules ¯A\nand ¯B+ ∆B, which are distributed to the clients for the\nnext round of fine-tuning.\nClient Side.At round t+ 1, each client k receives the\nrefined global modules ¯A and ¯B+ ∆B from the server.\nThe client initializes its LoRA module as Bk = ¯B′ and Ak =\n¯A, while keeping the pre-trained model fixed. The client\nthen fine-tunes the LoRA module using the following objective\nfunction:\nmin\nBk\nAk\nL\n(Bk\nAk)\n+\nλ\n∥Bk\n¯B′∥2\n(5)\nwhere L is the loss function, λ is the regularization term,\nand Bk¯B′ is the difference between the client’s local LoRA\nmatrix and the server’s refined global LoRA matrix.\nThe client then updates its LoRA module using the gradient\ndescent algorithm.\n4. LoRA-FAIR\n4.1. LoRA-FAIR for Challenge 1\nThe first challenge is server-side aggregation bias, which\noccurs when the server aggregates local LoRA matrices\nfrom clients using direct averaging. This leads to a diver-\ngence between the aggregated update and the ideal global\nupdate, resulting in a biased server-generated update.\n4.2. LoRA-FAIR for Challenge 2\nThe second challenge is client-side initialization lag,\nwhich occurs when clients initialize their LoRA modules\nusing outdated global information. This results in a discon-\ntinuity between rounds, hindering the effectiveness of\nlocal fine-tuning.\nThe key contribution of LoRA-FAIR is to address these\ntwo challenges by introducing a residual correction term\n∆B and a regularization term in the objective function.\nLoRA-FAIR refines the server-side aggregation by com-\nputing a residual update that minimizes the difference\nbetween the aggregated update and the ideal global update.\nLoRA-FAIR also addresses the client-side initialization\nlag by adopting the principle ofAvg-Initial, which pre-\nvents the client’s local LoRA matrix from deviating ex-\ncessively from the server’s refined global LoRA matrix.\nThis approach maintains continuity between rounds, al-\nlowing clients to build upon a stable and consistent ini-\ntialization that incorporates both local updates and global\ninsights.\nThe key contribution of LoRA-FAIR is to address server-side aggregation bias and client-side initialization lag by introducing a residual correction term ∆B and a regularization term in the objective function.",
+      "answer": "k=1\npk\nk\nBk\nAk\n−\n(\n¯B\n+\n∆B\n)\n¯A\n2\n.\nThe server then sends the refined global modules ¯A and\n¯B+∆B to the clients for the next round of fine-tuning.\nClient Side.Each client k receives the refined global mod-\nules ¯A and ¯B+∆B from the server and initializes its local\nLoRA modules as Bk = ¯B′ and Ak = ¯A, where ¯B′ is the\nclient’s local version of the global module ¯B. The client\nthen fine-tunes its local LoRA modules using its local dataset.\nThe client-side objective function is given by:\nLk\n=\nL\nlocal\n+\nλ\nR\n(\nBk\n,\n¯B\n)\n.\nThe regularization term R(Bk, ¯B) prevents the client’s\nlocal module Bk from deviating excessively from the global\nmodule ¯B, ensuring that the client’s updates are consistent\nwith the global average information obtained from the pre-\nvious round.\nThe key contribution of the LoRA-FAIR paper is that it proposes a novel federated fine-tuning method called LoRA-FAIR, which addresses the challenges of server-side aggregation bias and client-side initialization lag in federated learning with LoRA. \n\nThe method introduces a residual correction term to refine the aggregated LoRA matrix on the server, and adopts the principle of Avg-Initial to address the client-side initialization lag. \n\nThe paper demonstrates the effectiveness of LoRA-FAIR through extensive experiments, showing that it outperforms state-of-the-art baselines in terms of accuracy and communication cost. \n\nTherefore, the key contribution of the LoRA-FAIR paper is the proposal of a novel federated fine-tuning method that addresses the challenges of server-side aggregation bias and client-side initialization lag, and demonstrates its effectiveness through extensive experiments [1].",
       "sources": [
         {
           "n": 1,
@@ -399,12 +399,12 @@
           "text_preview": "To illustrate the process, consider a FL setup with K\nclients participating in fine-tuning at round t+ 1 .\nServer Side.After fine-tuning in round t, each client k\nsends its locally fine-tuned LoRA mod"
         }
       ],
-      "manual_verdict": null,
+      "manual_verdict": "Fail",
       "manual_notes": ""
     },
     {
       "query": "What is the capital of India?",
-      "answer": "Unfortunately, the provided excerpts do not contain any information about the capital of India.",
+      "answer": "The provided excerpts do not contain information about the capital of India [1, 2].",
       "sources": [
         {
           "n": 1,
@@ -451,12 +451,12 @@
           "text_preview": " on GPT-3 175B, which corresponds to r = 8 if we adapt one type of attention weights or\nr = 4 if we adapt two types, for all 96 layers. The result is presented in Table 5.\n# of Trainable Parameters = "
         }
       ],
-      "manual_verdict": null,
+      "manual_verdict": "Pass",
       "manual_notes": ""
     },
     {
       "query": "How do I train a diffusion model from scratch?",
-      "answer": "Unfortunately, the provided excerpts do not contain enough information to train a diffusion model from scratch. However, we can infer some general steps and techniques that might be useful.\n\nTo train a diffusion model from scratch, we would need to follow the general steps of training a deep neural network, such as initializing the model's weights, defining the loss function, and optimizing the model's parameters. However, the provided excerpts do not provide specific guidance on these steps.\n\nOne excerpt [1] mentions training a diffusion model on a specific task (cinematic scene synthesis) using a pre-trained model (Wan2.1 I2V) and fine-tuning it using LoRA. However, this excerpt does not provide information on how to train the model from scratch.\n\nAnother excerpt [2] discusses the use of very large dropout rates during fine-tuning, but it does not provide information on how to train a model from scratch.\n\nA third excerpt [3] discusses the LoRA approach, which is used for fine-tuning pre-trained models, but it does not provide information on how to train a model from scratch.\n\nTherefore, I must conclude that the provided excerpts do not contain enough information to train a diffusion model from scratch.",
+      "answer": "To train a diffusion model from scratch, it's essential to understand that training a deep network from scratch using very high dropout rates is virtually impossible [2]. The optimal dropout rate for training from scratch falls to about zero, and higher dropout rates have a negative impact on both in-distribution and out-of-distribution performance [2]. However, fine-tuning a large pre-trained model with very high dropout rates can achieve good out-of-distribution performance [2]. \n\nIn the context of diffusion models, they learn to reverse a gradual noising process, progressively denoising latent representations into coherent outputs [1]. The training objective for a diffusion model can combine standard denoising diffusion loss with temporal consistency terms, as seen in the equation for Ltotal [1]. \n\nIt's also worth noting that techniques like Low-Rank Adaptation (LoRA) can be used to efficiently train and adapt large language models [3], but this may not be directly applicable to training a diffusion model from scratch. \n\nOverall, the provided excerpts do not contain enough information to provide a detailed, step-by-step guide on training a diffusion model from scratch [1, 2, 3].",
       "sources": [
         {
           "n": 1,
@@ -509,12 +509,12 @@
           "text_preview": ". (2020) which show that the learned\nover-parametrized models in fact reside on a low intrinsic dimension. We hypothesize that the\nchange in weights during model adaptation also has a low “intrinsic r"
         }
       ],
-      "manual_verdict": null,
+      "manual_verdict": "Partial",
       "manual_notes": ""
     },
     {
       "query": "What datasets were used to evaluate LoRA in the original paper?",
-      "answer": "The original paper [1] used WikiSQL and MultiNLI datasets to evaluate LoRA.",
+      "answer": "The original paper [1] used the WikiSQL and MultiNLI datasets to evaluate LoRA. These datasets were used to test the performance of LoRA with different rank settings, and the results showed that a small rank was sufficient for adapting both Wq and Wv on these datasets.",
       "sources": [
         {
           "n": 1,
@@ -579,7 +579,7 @@
           "text_preview": " 32, highlighting the limi-\ntations of its approach, which involves direct updates to the\npre-trained model. We observe that increasing the LoRA\nrank does not necessarily lead to better final performa"
         }
       ],
-      "manual_verdict": null,
+      "manual_verdict": "Pass",
       "manual_notes": ""
     }
   ]

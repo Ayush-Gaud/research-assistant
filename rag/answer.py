@@ -3,13 +3,14 @@ from dataclasses import dataclass
 from collections import OrderedDict
 
 from rag.retrieve import retrieve, RetrievedChunk
-
+import time
+import re
 from dotenv import load_dotenv
 from groq import Groq, RateLimitError
 
 load_dotenv()
 _client = Groq()
-LLM_MODEL = "llama-3.1-8b-instant"  # llama-3.3-70b-versatile
+LLM_MODEL = "llama-3.3-70b-versatile"  # llama-3.1-8b-instant
 
 def _call_llm_with_retry(messages, max_retries=2, base_wait=15):
     """
@@ -31,6 +32,32 @@ def _call_llm_with_retry(messages, max_retries=2, base_wait=15):
             print(f"[rate limit] retrying in {wait}s... ({e})")
             time.sleep(wait)
 
+
+def sanitize_answer(text: str) -> str:
+    """
+    Safety net: some models leak raw excerpt fragments (equations, notation)
+    before their actual prose answer, despite prompt instructions.
+    Detect and strip leading non-prose blocks.
+    """
+    lines = text.split("\n")
+    prose_start_idx = 0
+
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if not stripped:
+            continue
+        # Heuristic: a "real" answer line is reasonably long and has a good ratio
+        # of alphabetic characters to total characters (equations/notation don't).
+        alpha_chars = sum(c.isalpha() for c in stripped)
+        if len(stripped) > 40 and alpha_chars / len(stripped) > 0.6:
+            prose_start_idx = i
+            break
+    else:
+        # No clean prose line found — return original rather than risk truncating everything
+        return text.strip()
+
+    return "\n".join(lines[prose_start_idx:]).strip()
+
 SYSTEM_PROMPT = """You are a research assistant answering questions using only the provided paper excerpts.
 
 Rules:
@@ -38,12 +65,12 @@ Rules:
 - If the excerpts don't contain enough information to answer, say so explicitly.
 - Cite sources inline using [n] notation matching the excerpt numbers given.
 - Excerpts come from DIFFERENT papers. Never merge findings from different papers into
-  a single claim unless the question explicitly asks for a comparison. If a question refers
-  to "the X paper" ambiguously and multiple distinct papers could match, say which paper you
-  are answering about and note the ambiguity rather than blending results.
-- NEVER copy or repeat excerpt text verbatim, including equations, tables, or formatting
-  artifacts. Always paraphrase in your own words. Do not include raw excerpt content in
-  your answer under any circumstance.
+  a single claim unless the question explicitly asks for a comparison.
+- Your answer must be written entirely in your own words. Do not include any raw text,
+  equations, or notation copied directly from the excerpts — describe formulas and results
+  in plain language instead of reproducing their symbols.
+- Do not begin your answer with equations, symbols, or excerpt fragments. Start directly
+  with a plain-language sentence answering the question.
 - Be concise and precise. Do not pad the answer with filler.
 """
 
@@ -99,7 +126,7 @@ Answer the question using only the excerpts above. Cite using [n]."""
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_prompt},
         ])
-        answer_text = response.choices[0].message.content
+        answer_text = sanitize_answer(response.choices[0].message.content)
     except RateLimitError as e:
         answer_text = f"[ERROR: rate limit hit, could not generate answer — {e}]"
 
