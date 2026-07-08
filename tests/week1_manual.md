@@ -578,7 +578,7 @@ The agent will autonomously decide which tools to use, rather than you hardcodin
 | 4d | Ingestion | 4 tests | ✓ Complete |
 | 5a | Retrieval | 3 tests | ✓ Complete |
 | 5b | Answer Synthesis | 4 tests | ✓ Complete |
-| 5c | LLM Integration | 1 test | ✓ Optional (requires Ollama) |
+| 5c | LLM Integration | 1 test | ✓ Complete |
 | 6 | End-to-End | 1 test | ✓ Complete |
 | **Total** | | **38 tests** | **✓ Complete** |
 

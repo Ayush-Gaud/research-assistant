@@ -101,7 +101,7 @@ Answer the question using only the excerpts above. Cite using [n]."""
         answer_text = f"[ERROR: could not reach local Ollama server — {e}]"
 
     sources = [
-        {"n": i, "title": paper_chunks[0]["title"], "url": paper_chunks[0]["url"], "arxiv_id": arxiv_id}
+        {"n": i, "title": paper_chunks[0].get("title", ""), "url": paper_chunks[0].get("url", ""), "arxiv_id": arxiv_id}
         for i, (arxiv_id, paper_chunks) in enumerate(grouped.items(), 1)
     ]
 

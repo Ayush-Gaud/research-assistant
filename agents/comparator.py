@@ -92,7 +92,7 @@ Compare these papers as instructed."""
         }, timeout=240)
         response.raise_for_status()
         raw = response.json()["message"]["content"]
-        print(f"[compare_papers_node] raw response: {raw[:800]}")  # temporary debug — remove once working
+
         comparison = json.loads(raw)
 
         lines = []
@@ -109,7 +109,7 @@ Compare these papers as instructed."""
         answer_text = f"[ERROR: comparison failed — {e}]"
 
     sources = [
-        {"n": i, "title": paper_chunks[0]["title"], "url": paper_chunks[0]["url"], "arxiv_id": arxiv_id}
+        {"n": i, "title": paper_chunks[0].get("title", ""), "url": paper_chunks[0].get("url", ""), "arxiv_id": arxiv_id}
         for i, (arxiv_id, paper_chunks) in enumerate(grouped.items(), 1)
     ]
 

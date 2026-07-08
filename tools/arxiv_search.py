@@ -6,11 +6,14 @@ No agent framework dependency — pure function, testable in isolation.
 
 import feedparser
 import requests
+import time
 from dataclasses import dataclass, asdict
 from typing import List
 # from urllib.parse import quote
 
 ARXIV_API_URL = "http://export.arxiv.org/api/query"
+ARXIV_MAX_RETRIES = 3
+ARXIV_RETRY_BASE_WAIT = 2  # seconds
 
 
 @dataclass
@@ -26,6 +29,45 @@ class ArxivPaper:
 
     def to_dict(self):
         return asdict(self)
+
+
+def _arxiv_request_with_retry(params: dict, max_retries: int = ARXIV_MAX_RETRIES, base_wait: int = ARXIV_RETRY_BASE_WAIT):
+    """
+    Make an arXiv API request with exponential backoff retry.
+    
+    arXiv often returns 503 (Service Unavailable) when rate-limited.
+    This function retries with exponential backoff to handle transient failures.
+    
+    Args:
+        params: Query parameters for the API request
+        max_retries: Number of retries (default 3)
+        base_wait: Initial wait time in seconds (default 2)
+    
+    Returns:
+        Response object
+    
+    Raises:
+        requests.exceptions.RequestException: After max retries exhausted
+    """
+    for attempt in range(max_retries + 1):
+        try:
+            response = requests.get(ARXIV_API_URL, params=params, timeout=60)
+            response.raise_for_status()
+            return response
+        except (requests.ConnectionError, requests.Timeout) as e:
+            if attempt == max_retries:
+                raise
+            wait_time = base_wait * (2 ** attempt)  # exponential backoff
+            print(f"[arxiv_search] retrying in {wait_time}s... (attempt {attempt + 1}/{max_retries + 1}, error: {e})")
+            time.sleep(wait_time)
+        except requests.HTTPError as e:
+            # 429 (Too Many Requests) or 503 (Service Unavailable) are rate-limit responses
+            if response.status_code in (429, 503) and attempt < max_retries:
+                wait_time = base_wait * (2 ** attempt)
+                print(f"[arxiv_search] HTTP {response.status_code}, retrying in {wait_time}s... (attempt {attempt + 1}/{max_retries + 1})")
+                time.sleep(wait_time)
+            else:
+                raise
 
 
 def search_arxiv(
@@ -61,8 +103,8 @@ def search_arxiv(
         "sortOrder": sort_order,
     }
 
-    response = requests.get(ARXIV_API_URL, params=params, timeout=60)
-    response.raise_for_status()
+    # Use retry wrapper to handle rate-limiting (503) and connection issues
+    response = _arxiv_request_with_retry(params)
 
     feed = feedparser.parse(response.text)
 
