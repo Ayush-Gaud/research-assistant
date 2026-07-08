@@ -4,59 +4,58 @@ from collections import OrderedDict
 
 from rag.retrieve import retrieve, RetrievedChunk
 import time
-import re
-from dotenv import load_dotenv
-from groq import Groq, RateLimitError
+import requests
 
-load_dotenv()
-_client = Groq()
-LLM_MODEL = "llama-3.3-70b-versatile"  # llama-3.1-8b-instant
+OLLAMA_URL = "http://localhost:11434/api/chat"
+LLM_MODEL = "llama3.1:8b" 
 
-def _call_llm_with_retry(messages, max_retries=2, base_wait=15):
+def _call_llm_with_retry(messages, max_retries=2, base_wait=5):
     """
-    Call Groq with basic retry on rate limits.
-    On daily-limit errors (long wait times), retrying won't help within a test run —
-    this mainly protects against short per-minute limit blips.
+    Call local Ollama with basic retry.
+    Local failures are usually transient (server still starting, model still
+    loading into memory) rather than rate limits, so short waits are enough.
     """
     for attempt in range(max_retries + 1):
         try:
-            return _client.chat.completions.create(
-                model=LLM_MODEL,
-                messages=messages,
-                temperature=0,
-            )
-        except RateLimitError as e:
+            response = requests.post(OLLAMA_URL, json={
+                "model": LLM_MODEL,
+                "messages": messages,
+                "options": {"temperature": 0},
+                "stream": False,
+            }, timeout=240)
+            response.raise_for_status()
+            return response.json()
+        except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as e:
             if attempt == max_retries:
                 raise
             wait = base_wait * (attempt + 1)
-            print(f"[rate limit] retrying in {wait}s... ({e})")
+            print(f"[ollama] retrying in {wait}s... ({e})")
             time.sleep(wait)
 
 
 def sanitize_answer(text: str) -> str:
     """
-    Safety net: some models leak raw excerpt fragments (equations, notation)
-    before their actual prose answer, despite prompt instructions.
-    Detect and strip leading non-prose blocks.
+    Remove leading equations / notation before the actual prose answer.
     """
-    lines = text.split("\n")
-    prose_start_idx = 0
+    lines = text.strip().splitlines()
 
-    for i, line in enumerate(lines):
-        stripped = line.strip()
-        if not stripped:
+    while lines:
+        line = lines[0].strip()
+
+        if not line:
+            lines.pop(0)
             continue
-        # Heuristic: a "real" answer line is reasonably long and has a good ratio
-        # of alphabetic characters to total characters (equations/notation don't).
-        alpha_chars = sum(c.isalpha() for c in stripped)
-        if len(stripped) > 40 and alpha_chars / len(stripped) > 0.6:
-            prose_start_idx = i
-            break
-    else:
-        # No clean prose line found — return original rather than risk truncating everything
-        return text.strip()
 
-    return "\n".join(lines[prose_start_idx:]).strip()
+        alpha = sum(c.isalpha() for c in line)
+
+        # Looks like prose
+        if alpha / max(len(line), 1) > 0.45:
+            break
+
+        # Otherwise discard it
+        lines.pop(0)
+
+    return "\n".join(lines).strip()
 
 SYSTEM_PROMPT = """You are a research assistant answering questions using only the provided paper excerpts.
 
@@ -97,8 +96,10 @@ def build_context_block(grouped: "OrderedDict[str, List[RetrievedChunk]]") -> st
     lines = []
     for i, (arxiv_id, paper_chunks) in enumerate(grouped.items(), 1):
         title = paper_chunks[0].title
-        excerpt_text = "\n---\n".join(c.text for c in paper_chunks)
-        lines.append(f"[{i}] Source: {title} ({arxiv_id})\n{excerpt_text}\n")
+        lines.append(f"[{i}] Source: {title} ({arxiv_id})")
+        for chunk in paper_chunks:
+            lines.append(f"[{i}] {chunk.text}")
+        lines.append("")
     return "\n".join(lines)
 
 
@@ -126,8 +127,9 @@ Answer the question using only the excerpts above. Cite using [n]."""
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_prompt},
         ])
-        answer_text = sanitize_answer(response.choices[0].message.content)
-    except RateLimitError as e:
+        answer_text = sanitize_answer(response["message"]["content"])
+
+    except Exception as e:
         answer_text = f"[ERROR: rate limit hit, could not generate answer — {e}]"
 
 

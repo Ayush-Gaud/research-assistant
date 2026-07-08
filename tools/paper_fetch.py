@@ -41,7 +41,7 @@ class FetchedPaper:
 def fetch_paper_metadata(arxiv_id: str) -> ArxivPaper:
     """Fetch title/abstract/authors/etc for a single arXiv ID."""
     params = {"id_list": arxiv_id}
-    response = requests.get(ARXIV_API_URL, params=params, timeout=15)
+    response = requests.get(ARXIV_API_URL, params=params, timeout=30)
     response.raise_for_status()
 
     feed = feedparser.parse(response.text)

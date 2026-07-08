@@ -61,7 +61,7 @@ def search_arxiv(
         "sortOrder": sort_order,
     }
 
-    response = requests.get(ARXIV_API_URL, params=params, timeout=15)
+    response = requests.get(ARXIV_API_URL, params=params, timeout=60)
     response.raise_for_status()
 
     feed = feedparser.parse(response.text)

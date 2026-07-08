@@ -58,3 +58,11 @@ class VectorStore:
     def delete_paper(self, arxiv_id: str):
         """Remove all chunks belonging to a given paper (used before re-ingest)."""
         self.collection.delete(where={"arxiv_id": arxiv_id})
+
+    def close(self):
+        """Release Chroma resources (important on Windows)."""
+        self.collection = None
+        self.client = None
+
+    def __del__(self):
+        self.close()

@@ -23,6 +23,9 @@ class RetrievedChunk:
     source: str          # "abstract" or "full_text"
     distance: float       # lower = more similar (cosine distance)
 
+    @property
+    def score(self) -> float:
+        return 1 - self.distance
 
 def retrieve(
     query: str,
@@ -71,9 +74,7 @@ def retrieve(
 
     return chunks
 
-@property
-def score(self):
-    return 1 - self.distance
+
 
 if __name__ == "__main__":
     # Manual smoke test — run: python rag/retrieve.py
