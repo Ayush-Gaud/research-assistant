@@ -1,6 +1,9 @@
 import json
 import requests
 
+from memory.context_injection import format_memory_context
+from memory.routing import decide_next_action
+
 OLLAMA_URL = "http://localhost:11434/api/chat"
 PLANNER_MODEL = "llama3.1:8b"
 
@@ -37,6 +40,18 @@ def query_requests_comparison(query: str) -> bool:
     return any(kw in q for kw in COMPARE_KEYWORDS)
 
 
+def _get_memory_context(state: dict) -> str | None:
+    if state.get("memory_context"):
+        return state["memory_context"]
+
+    memory_store = state.get("memory_store")
+    if memory_store is None:
+        return None
+
+    snapshot = memory_store.get_memory_snapshot()
+    return format_memory_context(snapshot)
+
+
 def planner_node(state: dict) -> dict:
     hop_count = state.get("hop_count", 0)
     if hop_count >= 4:  # safety valve
@@ -48,6 +63,31 @@ def planner_node(state: dict) -> dict:
 
     retrieved_docs = state.get("retrieved_docs", [])
     query = state["query"]
+    memory_store = state.get("memory_store")
+    memory_context = _get_memory_context(state)
+
+    if memory_store is not None and hop_count == 0:  # only check memory on the first hop
+        snapshot = memory_store.get_memory_snapshot()
+        routing_decision = decide_next_action(query, snapshot)
+        if routing_decision["action"] == "use_cached_paper":
+            cached = memory_store.get_paper(routing_decision["arxiv_id"])
+            if cached is not None:
+                return {
+                    "next_action": "retrieve_local",
+                    "hop_count": hop_count + 1,
+                    "tool_calls": state.get("tool_calls", []) + [f"planner:use_cached_paper({cached.arxiv_id})"],
+                    "memory_notice": routing_decision["notice"],
+                    "retrieval_filter": {"arxiv_id": cached.arxiv_id},
+                    "retrieved_docs": [{
+                        "arxiv_id": cached.arxiv_id,
+                        "title": cached.title,
+                        "url": cached.url or "",
+                        "text": cached.abstract or f"Cached paper {cached.arxiv_id}",
+                        "source": "memory",
+                        "chunk_index": 0,
+                        "distance": 0.0,
+                    }],
+                }
 
     try:
         distinct_papers = len(
@@ -61,10 +101,14 @@ def planner_node(state: dict) -> dict:
             "has_search_results": bool(state.get("search_results")),
         }
 
+        system_prompt = PLANNER_SYSTEM_PROMPT
+        if memory_context:
+            system_prompt = f"{system_prompt}\n\n{memory_context}"
+
         response = requests.post(OLLAMA_URL, json={
             "model": PLANNER_MODEL,
             "messages": [
-                {"role": "system", "content": PLANNER_SYSTEM_PROMPT},
+                {"role": "system", "content": system_prompt},
                 {"role": "user", "content": json.dumps(user_context)},
             ],
             "format": "json",
@@ -105,4 +149,5 @@ def planner_node(state: dict) -> dict:
         "next_action": action,
         "hop_count": hop_count + 1,
         "tool_calls": state.get("tool_calls", []) + [f"planner:{action}"],
+        "memory_notice": state.get("memory_notice"),
     }

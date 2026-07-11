@@ -6,7 +6,8 @@ Tool nodes: thin wrappers around Week 1 functions, adapted to the
 from dataclasses import asdict
 import time
 
-from tools.arxiv_search import search_arxiv
+from tools.arxiv_mcp_client import search_arxiv_via_mcp
+# from tools.arxiv_search import search_arxiv
 from rag.retrieve import retrieve
 from tools.paper_fetch import fetch_and_save, load_paper
 from rag.ingest import ingest_paper
@@ -19,8 +20,8 @@ def search_arxiv_node(state: dict) -> dict:
     """Calls the arxiv API, stores structured results in state."""
     query = state["query"]
     try:
-        papers = search_arxiv(query, max_results=5)
-        results = [p.to_dict() for p in papers]
+        papers = search_arxiv_via_mcp(query, max_results=5)
+        results = papers  # papers are already dicts from MCP client
         error = None
     except Exception as e:
         print(f"[search_arxiv_node] error: {e}")
@@ -38,14 +39,15 @@ def search_arxiv_node(state: dict) -> dict:
 def retrieve_local_node(state: dict) -> dict:
     """Retrieves top-k chunks from the local vector store."""
     query = state["query"]
+    where = state.get("retrieval_filter")
     try:
-        chunks = retrieve(query, top_k=5)
+        chunks = retrieve(query, top_k=5, where=where)
         # RetrievedChunk is a dataclass in rag/retrieve.py — convert to plain dicts
         docs = [asdict(c) for c in chunks]
         error = None
     except Exception as e:
         print(f"[retrieve_local_node] error: {e}")
-        docs = []
+        docs = state.get("retrieved_docs", []) # preserve prior docs (e.g. cached abstract stub) instead of wiping them
         error = str(e)
 
     return {
@@ -53,6 +55,7 @@ def retrieve_local_node(state: dict) -> dict:
         "tool_calls": state.get("tool_calls", []) + [
             f"retrieve_local({'error: ' + error if error else len(docs)})"
         ],
+        "retrieval_filter": None,
     }
 
 def fetch_and_ingest_node(state: dict) -> dict:
@@ -62,6 +65,7 @@ def fetch_and_ingest_node(state: dict) -> dict:
     """
     search_results = state.get("search_results", [])
     store = VectorStore()
+    memory_store = state.get("memory_store")
 
     newly_ingested = 0
     already_cached = 0
@@ -76,13 +80,22 @@ def fetch_and_ingest_node(state: dict) -> dict:
             already_had_paper = load_paper(arxiv_id) is not None
             already_had_chunks = store.paper_already_ingested(arxiv_id)
 
-            fetch_and_save(arxiv_id, include_full_text=True)  # no-op if already cached
+            full_text_path = fetch_and_save(arxiv_id, include_full_text=True)  # no-op if already cached
             paper = load_paper(arxiv_id)
             if paper is None:
                 raise ValueError(f"fetch_and_save reported success but load_paper returned None for {arxiv_id}")
             
             n_chunks = ingest_paper(paper.to_dict(), store)
             total_chunks += n_chunks
+
+            if memory_store is not None:
+                memory_store.record_paper_read(
+                    arxiv_id=paper.arxiv_id,
+                    title=paper.title,
+                    url=paper.url,
+                    abstract=paper.abstract,
+                    full_text_path=full_text_path,
+                )
             
             if already_had_paper and already_had_chunks:
                 already_cached += 1

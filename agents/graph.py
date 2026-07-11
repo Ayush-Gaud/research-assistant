@@ -1,10 +1,11 @@
-from typing import TypedDict, List, Optional, Dict, Any
+from typing import Any, Dict, List, Optional, TypedDict
 from langgraph.graph import StateGraph, END
 
 from agents.planner import planner_node
 from agents.tool_nodes import search_arxiv_node, retrieve_local_node, fetch_and_ingest_node
 from agents.synthesizer import synthesizer_node
 from agents.comparator import compare_papers_node
+
 
 class AgentState(TypedDict):
     query: str
@@ -15,9 +16,15 @@ class AgentState(TypedDict):
     sources: List[Dict[str, Any]]
     next_action: Optional[str]
     hop_count: int
+    memory_store: Optional[Any]
+    memory_context: Optional[str]
+    memory_notice: Optional[str]
+    retrieval_filter: Optional[Dict[str, Any]]
+
 
 def route(state: AgentState) -> str:
     return state["next_action"]
+
 
 graph = StateGraph(AgentState)
 graph.add_node("planner", planner_node)
@@ -111,6 +118,10 @@ if __name__ == "__main__":
             "sources": [],
             "next_action": None,
             "hop_count": 0,
+            "memory_store": None,
+            "memory_context": None,
+            "memory_notice": None,
+            "retrieval_filter": None,
         })
         print(f"Q: {tq['query']}")
         print(f"  -> {result['answer']}")

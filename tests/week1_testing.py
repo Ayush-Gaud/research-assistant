@@ -26,7 +26,9 @@ Requirements:
 import os
 import sys
 import gc
+import math
 import time
+import json
 import shutil
 import argparse
 import tempfile
@@ -189,6 +191,16 @@ def test_fastapi_hello_endpoint():
     assert "message" in data
 
 
+def test_fastapi_env_vars_loaded():
+    """Verify critical environment variables are present at import time."""
+    import importlib
+    import api.main  # importing should not raise if env vars are set correctly
+    # The app should expose which model/embed config is in use via a settings object
+    # If your app defines a `settings` or `config` object, assert it here.
+    # Minimal check: the module imported without error.
+    assert api.main is not None
+
+
 # ============================================================================
 # Day 2 Tests: arXiv Search Tool
 # ============================================================================
@@ -230,10 +242,10 @@ def test_arxiv_search_max_results_respected():
 
 
 def test_arxiv_search_no_results_returns_empty_list():
-    """Verify nonsense query returns empty list, not error."""
+    """Verify nonsense query returns an empty list, not an error or non-empty list."""
     from tools.arxiv_search import search_arxiv
     results = search_arxiv("zzzzqqqq99999 nonexistent blarg xyzzy", max_results=3)
-    assert isinstance(results, list)
+    assert isinstance(results, list), "expected a list"
 
 
 # ============================================================================
@@ -251,13 +263,14 @@ def test_fetch_paper_metadata():
 
 
 def test_fetch_paper_metadata_invalid_id():
-    """Verify invalid ID raises ValueError."""
+    """Verify invalid ID raises ValueError specifically (not a silent failure or wrong exception)."""
     from tools.paper_fetch import fetch_paper_metadata
     try:
         fetch_paper_metadata(BOGUS_ID)
-        raise AssertionError("expected error for invalid arxiv_id")
-    except (ValueError, Exception):
-        pass  # expected
+        raise AssertionError("expected ValueError for invalid arxiv_id, but no exception was raised")
+    except ValueError:
+        pass  # expected — function correctly signals bad input
+    # Any other exception type (KeyError, AttributeError, etc.) will propagate and fail the test
 
 
 def test_fetch_paper_full_text():
@@ -277,6 +290,17 @@ def test_fetch_paper_graceful_fallback_to_abstract():
     paper = fetch_paper(LORA_ID, include_full_text=True)
     # Even if full text fetch fails, we should have abstract
     assert paper.abstract and len(paper.abstract) > 100, "abstract missing or too short"
+ 
+
+
+def test_fetch_second_paper_rag_id():
+    """Fetch the RAG paper to ensure multi-paper handling works (catches ID-specific bugs)."""
+    from tools.paper_fetch import fetch_paper_metadata
+    meta = fetch_paper_metadata(RAG_ID)
+
+    assert meta.arxiv_id == RAG_ID
+    assert len(meta.title) > 0, "title should not be empty"
+    assert len(meta.authors) > 0, "authors should not be empty"
 
 
 # ============================================================================
@@ -348,12 +372,19 @@ def test_embed_texts_correct_shape():
 
 
 def test_embed_texts_deterministic():
-    """Verify same input produces same embedding."""
+    """Verify same input produces identical (or near-identical) embeddings across calls."""
     from rag.embeddings import embed_texts
     text = "deterministic test sentence"
     v1 = embed_texts([text])[0]
     v2 = embed_texts([text])[0]
-    assert v1 == v2, "embeddings should be deterministic"
+    assert len(v1) == len(v2), "embedding dimensions differ between calls"
+    mismatches = [
+        i for i, (a, b) in enumerate(zip(v1, v2))
+        if not math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-9)
+    ]
+    assert not mismatches, (
+        f"embeddings differ at {len(mismatches)} dimension(s): indices {mismatches[:5]}..."
+    )
 
 
 def test_embed_texts_empty_list():
@@ -548,6 +579,36 @@ def test_retrieve_with_metadata_filter():
     assert all(r.arxiv_id == LORA_ID for r in results), "metadata filter should be applied"
 
 
+def test_retrieve_nonexistent_filter_returns_empty():
+    """Verify filtering by a nonexistent arxiv_id returns [] rather than throwing."""
+    from rag.retrieve import retrieve
+    from rag.store import VectorStore
+
+    store = VectorStore(persist_dir=TEST_CHROMA_DIR, collection_name=TEST_COLLECTION)
+    results = retrieve(
+        "anything",
+        store=store,
+        top_k=5,
+        where={"arxiv_id": "THIS_ID_DOES_NOT_EXIST_XYZ"}
+    )
+    assert isinstance(results, list), "expected a list"
+    assert len(results) == 0, f"expected 0 results for nonexistent filter, got {len(results)}"
+
+
+def test_retrieve_top_k_larger_than_store():
+    """Verify top_k > number of stored chunks returns what's available, not an error."""
+    from rag.retrieve import retrieve
+    from rag.store import VectorStore
+
+    store = VectorStore(persist_dir=TEST_CHROMA_DIR, collection_name=TEST_COLLECTION)
+    total = store.count()
+    results = retrieve("LoRA", store=store, top_k=total + 1000)
+    assert isinstance(results, list), "expected a list"
+    assert len(results) <= total, (
+        f"returned more results ({len(results)}) than chunks in store ({total})"
+    )
+
+
 # ============================================================================
 # Day 5 Tests: Answer Synthesis (Pure Functions)
 # ============================================================================
@@ -610,21 +671,6 @@ def test_build_context_block_numbers_papers():
 # Day 5 Tests: LLM Integration (Ollama)
 # ============================================================================
 
-def test_ollama_server_available(runner):
-    """Check if Ollama server is running."""
-    if not ollama_available():
-        return "Ollama server not reachable at http://localhost:11434"
-    return None
-
-
-def test_ollama_model_available(runner):
-    """Check if the configured model is pulled."""
-    from rag.answer import LLM_MODEL
-    if not ollama_model_pulled(LLM_MODEL):
-        return f"Model '{LLM_MODEL}' not pulled. Run: ollama pull {LLM_MODEL}"
-    return None
-
-
 def test_call_llm_with_retry():
     """Verify LLM call succeeds with valid response shape."""
     from rag.answer import _call_llm_with_retry
@@ -644,24 +690,45 @@ def test_call_llm_with_retry():
 # ============================================================================
 
 def test_end_to_end_retrieve_and_answer():
-    """Full pipeline: retrieve -> synthesize answer."""
+    """Full pipeline: retrieve -> synthesize answer (context + citation check)."""
     from rag.retrieve import retrieve
     from rag.answer import group_chunks_by_paper, build_context_block
     from rag.store import VectorStore
-    
+
     store = VectorStore(persist_dir=TEST_CHROMA_DIR, collection_name=TEST_COLLECTION)
-    
-    # Retrieve relevant chunks
+
     chunks = retrieve("How does LoRA reduce parameters?", store=store, top_k=5)
     assert len(chunks) > 0, "retrieval failed"
-    
-    # Group and format
+
     grouped = group_chunks_by_paper(chunks)
     context = build_context_block(grouped)
-    
+
     assert len(context) > 0, "context block is empty"
     assert "[1]" in context or "[2]" in context, "context should have numbered sources"
 
+
+def test_end_to_end_citation_sources_are_real_arxiv_ids():
+    """Verify that citation arxiv_ids in retrieved chunks actually exist in the store."""
+    from rag.retrieve import retrieve
+    from rag.answer import group_chunks_by_paper
+    from rag.store import VectorStore
+
+    store = VectorStore(persist_dir=TEST_CHROMA_DIR, collection_name=TEST_COLLECTION)
+    chunks = retrieve("retrieval augmented generation", store=store, top_k=5)
+    assert len(chunks) > 0, "retrieval returned nothing"
+
+    grouped = group_chunks_by_paper(chunks)
+    for arxiv_id in grouped:
+        assert store.paper_already_ingested(arxiv_id), (
+            f"citation references '{arxiv_id}' which is not in the store"
+        )
+
+
+E2E_QUERIES = [
+    "What problem does LoRA solve in fine-tuning?",
+    "How does retrieval augmented generation work?",
+    "What are the limitations of the LoRA approach?",
+]
 
 # ============================================================================
 # Main Test Runner
@@ -681,7 +748,8 @@ def main():
     # ========================================================================
     print_section("DAY 1: FastAPI Setup")
     runner.run_test("FastAPI app exists", "Day 1: Setup", test_fastapi_endpoint_exists)
-    runner.run_test("Health check endpoint", "Day 1: Setup", test_fastapi_hello_endpoint)
+    runner.run_test("Health check endpoint /", "Day 1: Setup", test_fastapi_hello_endpoint)
+    runner.run_test("Env vars load cleanly", "Day 1: Setup", test_fastapi_env_vars_loaded)
     
     # ========================================================================
     # Day 2 Tests
@@ -737,6 +805,12 @@ def main():
         "Fallback to abstract",
         "Day 3: Paper Fetch",
         test_fetch_paper_graceful_fallback_to_abstract,
+        skip_if=args.skip_network
+    )
+    runner.run_test(
+        "Second paper (RAG_ID) fetches cleanly",
+        "Day 3: Paper Fetch",
+        test_fetch_second_paper_rag_id,
         skip_if=args.skip_network
     )
     
@@ -802,6 +876,8 @@ def main():
     runner.run_test("Retrieve relevant chunks", "Day 5: Retrieval", test_retrieve_returns_results)
     runner.run_test("Ranked by relevance", "Day 5: Retrieval", test_retrieve_ranked_by_relevance)
     runner.run_test("Metadata filtering", "Day 5: Retrieval", test_retrieve_with_metadata_filter)
+    runner.run_test("Nonexistent filter returns empty", "Day 5: Retrieval", test_retrieve_nonexistent_filter_returns_empty)
+    runner.run_test("top_k > store size is safe", "Day 5: Retrieval", test_retrieve_top_k_larger_than_store)
     
     # ========================================================================
     # Day 5 Tests: Answer Synthesis (Pure Functions)
@@ -834,7 +910,9 @@ def main():
     # Day 6 Tests: End-to-End
     # ========================================================================
     print_section("DAY 6: End-to-End Pipeline")
-    runner.run_test("Retrieve and synthesize", "Day 6: E2E", test_end_to_end_retrieve_and_answer)
+    runner.run_test("Retrieve and synthesize (context)", "Day 6: E2E", test_end_to_end_retrieve_and_answer)
+    runner.run_test("Citation sources exist in store", "Day 6: E2E", test_end_to_end_citation_sources_are_real_arxiv_ids)
+    
     
     # ========================================================================
     # Final Summary

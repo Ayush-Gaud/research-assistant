@@ -4,7 +4,7 @@ a final cited answer. Adapted from rag/answer.py, but reads from graph state
 instead of calling retrieve() itself.
 """
 
-import json
+# import json
 import requests
 from collections import OrderedDict
 from typing import List, Dict
@@ -33,18 +33,16 @@ Rules:
 
 def sanitize_answer(text: str) -> str:
     lines = text.split("\n")
-    prose_start_idx = 0
     for i, line in enumerate(lines):
         stripped = line.strip()
         if not stripped:
             continue
         alpha_chars = sum(c.isalpha() for c in stripped)
-        if len(stripped) > 40 and alpha_chars / len(stripped) > 0.6:
-            prose_start_idx = i
-            break
-    else:
-        return text.strip()
-    return "\n".join(lines[prose_start_idx:]).strip()
+        # skip only lines that look like formula/junk fragments, not short prose
+        looks_like_junk = alpha_chars / len(stripped) < 0.3 or stripped.startswith(("$", "\\", "```"))
+        if not looks_like_junk:
+            return "\n".join(lines[i:]).strip()
+    return text.strip()
 
 
 def group_chunks_by_paper(chunks: List[Dict]) -> "OrderedDict[str, List[Dict]]":
@@ -68,8 +66,12 @@ def synthesizer_node(state: dict) -> dict:
     chunks = state.get("retrieved_docs", [])
 
     if not chunks:
+        notice = state.get("memory_notice")
+        answer = "I couldn't find any relevant information for this question, either locally or via search."
+        if notice:
+            answer = f"{notice}\n\n{answer}"
         return {
-            "answer": "I couldn't find any relevant information for this question, either locally or via search.",
+            "answer": answer,
             "sources": [],
             "tool_calls": state.get("tool_calls", []) + ["synthesizer(no_docs)"],
         }
@@ -99,6 +101,9 @@ Answer the question using only the excerpts above. Cite using [n]."""
         answer_text = sanitize_answer(raw)
     except (requests.ConnectionError, requests.Timeout, requests.HTTPError, KeyError) as e:
         answer_text = f"[ERROR: could not reach local Ollama server — {e}]"
+
+    if state.get("memory_notice"):
+        answer_text = f"{state['memory_notice']}\n\n{answer_text}" if answer_text else state["memory_notice"]
 
     sources = [
         {"n": i, "title": paper_chunks[0].get("title", ""), "url": paper_chunks[0].get("url", ""), "arxiv_id": arxiv_id}

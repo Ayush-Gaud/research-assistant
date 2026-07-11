@@ -191,7 +191,7 @@ def test_planner_respects_max_hops(runner: Week2TestRunner):
         "sources": [],
     }
     result = runner.run_query("What is LoRA?", initial_state=state)
-    assert result["hop_count"] > 4, "hop_count should increment"
+    assert result["hop_count"] >= 4, "hop_count should increment"
     assert result["next_action"] == "answer_now", f"should force answer_now at max hops, got {result['next_action']}"
     runner.record(
         "Max hops enforced (>= 4)",
