@@ -22,7 +22,7 @@ def _call_llm_with_retry(messages, max_retries=2, base_wait=5):
                 "messages": messages,
                 "options": {"temperature": 0},
                 "stream": False,
-            }, timeout=240)
+            }, timeout=300)
             response.raise_for_status()
             return response.json()
         except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as e:
@@ -103,7 +103,7 @@ def build_context_block(grouped: "OrderedDict[str, List[RetrievedChunk]]") -> st
     return "\n".join(lines)
 
 
-def answer_question(query: str, top_k: int = 5) -> AnswerResult:
+def answer_question(query: str, top_k: int = 6) -> AnswerResult:
     chunks = retrieve(query, top_k=top_k)
 
     if not chunks:

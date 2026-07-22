@@ -5,15 +5,28 @@ No agent framework dependency — pure function, testable in isolation.
 """
 
 import feedparser
+import re
 import requests
 import time
 from dataclasses import dataclass, asdict
 from typing import List
-# from urllib.parse import quote
 
 ARXIV_API_URL = "http://export.arxiv.org/api/query"
 ARXIV_MAX_RETRIES = 3
 ARXIV_RETRY_BASE_WAIT = 2  # seconds
+
+# arXiv's search_query uses (), ", and : for boolean grouping / field syntax.
+# A raw natural-language question like "What is RAG (retrieval-augmented
+# generation)?" contains unbalanced/stray instances of these and arXiv's
+# parser 500s on it — this isn't a rate-limit issue so retries don't help.
+# Strip anything that isn't alphanumeric/space/hyphen before building the query.
+_ARXIV_UNSAFE_CHARS = re.compile(r"[^\w\s\-\.]")
+
+
+def sanitize_arxiv_topic(topic: str) -> str:
+    cleaned = _ARXIV_UNSAFE_CHARS.sub(" ", topic)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned
 
 
 @dataclass
@@ -34,18 +47,18 @@ class ArxivPaper:
 def _arxiv_request_with_retry(params: dict, max_retries: int = ARXIV_MAX_RETRIES, base_wait: int = ARXIV_RETRY_BASE_WAIT):
     """
     Make an arXiv API request with exponential backoff retry.
-    
+
     arXiv often returns 503 (Service Unavailable) when rate-limited.
     This function retries with exponential backoff to handle transient failures.
-    
+
     Args:
         params: Query parameters for the API request
         max_retries: Number of retries (default 3)
         base_wait: Initial wait time in seconds (default 2)
-    
+
     Returns:
         Response object
-    
+
     Raises:
         requests.exceptions.RequestException: After max retries exhausted
     """
@@ -80,7 +93,11 @@ def search_arxiv(
     Query the arXiv API for a topic and return structured paper results.
 
     Args:
-        topic: search string, e.g. "LoRA fine-tuning"
+        topic: search string, e.g. "LoRA fine-tuning". Sanitized internally —
+            arXiv's query syntax treats (), ", and : as boolean/field
+            operators, so raw natural-language questions containing them
+            can cause arXiv's parser to 500. Pass a topic phrase, not a
+            full question, for best results.
         max_results: number of results to return (arXiv caps at 2000/request)
         sort_by: 'relevance' | 'lastUpdatedDate' | 'submittedDate'
         sort_order: 'ascending' | 'descending'
@@ -89,12 +106,19 @@ def search_arxiv(
         List of ArxivPaper objects, empty list on no results.
 
     Raises:
+        ValueError: if topic is empty (including after sanitization).
         requests.exceptions.RequestException on network/HTTP failure.
     """
     if not topic.strip():
         raise ValueError("Topic cannot be empty.")
-    
-    query = f"all:{topic}"
+
+    clean_topic = sanitize_arxiv_topic(topic)
+    if not clean_topic:
+        raise ValueError(
+            f"Topic {topic!r} contained no usable search terms after sanitization."
+        )
+
+    query = f"all:{clean_topic}"
     params = {
         "search_query": query,
         "start": 0,

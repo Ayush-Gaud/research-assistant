@@ -26,6 +26,7 @@ Wire-in point (end of your graph run / API request handler, roughly):
 """
 
 import json
+import re
 from typing import Callable
 
 from memory.store import MemoryStore
@@ -34,7 +35,9 @@ SUMMARY_PROMPT_TEMPLATE = """You are summarizing a research assistant session fo
 
 Below is the transcript of queries and answers from this session. Extract:
 1. A one-paragraph summary of what was explored (for a human reading session history).
-2. A list of distinct research topics covered (short phrases, e.g. "LoRA fine-tuning", "RAG evaluation metrics").
+2. A list of distinct research topics covered (short phrases taken ONLY from what
+   actually appears in the transcript — never invent topics, and never copy
+   examples from these instructions).
 3. A list of key conclusions/takeaways worth remembering for future sessions (concise, factual statements).
 
 Respond ONLY with valid JSON, no other text, in this exact shape:
@@ -50,6 +53,48 @@ If an arxiv_id isn't clearly tied to a conclusion, omit that key or use null.
 TRANSCRIPT:
 {transcript}
 """
+
+
+_TOPIC_STOPWORDS = {
+    "the", "a", "an", "of", "and", "or", "for", "in", "on", "to", "with",
+    "from", "about", "into", "over", "as", "by", "at", "is", "are",
+}
+
+
+def _topic_supported_by_transcript(topic: str, transcript: str) -> bool:
+    """
+    Keep a topic only if most of its content words appear in the transcript.
+    Stops the summarizer from copying instruction examples (or inventing
+    adjacent jargon) into topics_covered.
+    """
+    words = [
+        w for w in re.findall(r"[a-z0-9]+", (topic or "").lower())
+        if w not in _TOPIC_STOPWORDS and len(w) >= 2
+    ]
+    if not words:
+        return False
+    haystack = (transcript or "").lower()
+    hits = sum(1 for w in words if w in haystack)
+    return hits >= max(1, (len(words) + 1) // 2)
+
+
+def _filter_topics(topics: list, transcript: str) -> list:
+    kept = []
+    seen = set()
+    for topic in topics or []:
+        if not isinstance(topic, str):
+            continue
+        cleaned = topic.strip()
+        if not cleaned:
+            continue
+        key = cleaned.lower()
+        if key in seen:
+            continue
+        if not _topic_supported_by_transcript(cleaned, transcript):
+            continue
+        seen.add(key)
+        kept.append(cleaned)
+    return kept
 
 
 def _build_transcript(turns: list[dict]) -> str:
@@ -94,6 +139,19 @@ def summarize_session(turns: list[dict], llm_call: Callable[[str], str]) -> dict
     parsed.setdefault("summary", "")
     parsed.setdefault("topics", [])
     parsed.setdefault("conclusions", [])
+    parsed["topics"] = _filter_topics(parsed.get("topics"), transcript)
+    # Also drop conclusions whose topic is unsupported / empty text.
+    safe_conclusions = []
+    for c in parsed.get("conclusions") or []:
+        if not isinstance(c, dict):
+            continue
+        text = (c.get("text") or "").strip()
+        if not text:
+            continue
+        if not _topic_supported_by_transcript(text, transcript):
+            continue
+        safe_conclusions.append(c)
+    parsed["conclusions"] = safe_conclusions
     return parsed
 
 

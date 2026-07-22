@@ -145,12 +145,12 @@ def fetch_and_save(arxiv_id: str, include_full_text: bool = True, force: bool = 
     if not force:
         cached = load_paper(arxiv_id)
         if cached is not None:
-            print(f"[cache hit] {arxiv_id} already fetched, skipping.")
+            print(f"[cache hit] {arxiv_id} already fetched, skipping.", flush=True)
             return os.path.join(RAW_DATA_DIR, f"{arxiv_id.replace('/', '_')}.json")
 
     paper = fetch_paper(arxiv_id, include_full_text=include_full_text)
     path = save_paper(paper)
-    print(f"[saved] {arxiv_id} -> {path} (full_text: {paper.full_text_fetched})")
+    print(f"[saved] {arxiv_id} -> {path} (full_text: {paper.full_text_fetched})", flush=True)
     return path
 
 

@@ -53,7 +53,7 @@ def ingest_paper(paper: Dict, store: VectorStore, force: bool = False) -> int:
     arxiv_id = paper["arxiv_id"]
 
     if not force and store.paper_already_ingested(arxiv_id):
-        print(f"[skip] {arxiv_id} already ingested.")
+        print(f"[skip] {arxiv_id} already ingested.", flush=True)
         return 0
     
     if force:
@@ -69,7 +69,7 @@ def ingest_paper(paper: Dict, store: VectorStore, force: bool = False) -> int:
     source = clean_paper_text(source)
     chunks = chunk_text(source)
     if not chunks:
-        print(f"[warn] {arxiv_id} produced 0 chunks, skipping.")
+        print(f"[warn] {arxiv_id} produced 0 chunks, skipping.", flush=True)
         return 0
 
     embeddings = embed_texts(chunks)
@@ -77,7 +77,7 @@ def ingest_paper(paper: Dict, store: VectorStore, force: bool = False) -> int:
     metadatas = [build_chunk_metadata(paper, i, source_name) for i in range(len(chunks))]
 
     store.add_chunks(ids=ids, texts=chunks, embeddings=embeddings, metadatas=metadatas)
-    print(f"[ingested] {arxiv_id}: {len(chunks)} chunks (source={source_name})")
+    print(f"[ingested] {arxiv_id}: {len(chunks)} chunks (source={source_name})", flush=True)
     return len(chunks)
 
 

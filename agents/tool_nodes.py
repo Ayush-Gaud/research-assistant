@@ -23,7 +23,7 @@ def search_arxiv_node(state: dict) -> dict:
         papers = search_arxiv_via_mcp(query, max_results=5)
         results = papers  # papers are already dicts from MCP client
         error = None
-    except Exception as e:
+    except BaseException as e:
         print(f"[search_arxiv_node] error: {e}")
         results = []
         error = str(e)
@@ -40,15 +40,36 @@ def retrieve_local_node(state: dict) -> dict:
     """Retrieves top-k chunks from the local vector store."""
     query = state["query"]
     where = state.get("retrieval_filter")
+    memory_store = state.get("memory_store")
     try:
-        chunks = retrieve(query, top_k=5, where=where)
+        chunks = retrieve(query, top_k=6, where=where)
         # RetrievedChunk is a dataclass in rag/retrieve.py — convert to plain dicts
         docs = [asdict(c) for c in chunks]
         error = None
     except Exception as e:
         print(f"[retrieve_local_node] error: {e}")
-        docs = state.get("retrieved_docs", []) # preserve prior docs (e.g. cached abstract stub) instead of wiping them
+        docs = state.get("retrieved_docs", [])  # preserve prior docs (e.g. cached abstract stub)
         error = str(e)
+
+    # Remember papers we actually used so "have you read X?" can answer from cache
+    # even when we never went through search/fetch.
+    if memory_store is not None and docs:
+        seen = set()
+        for d in docs:
+            arxiv_id = d.get("arxiv_id")
+            if not arxiv_id or arxiv_id in seen:
+                continue
+            seen.add(arxiv_id)
+            try:
+                if not memory_store.has_read_paper(arxiv_id):
+                    memory_store.record_paper_read(
+                        arxiv_id=arxiv_id,
+                        title=d.get("title") or arxiv_id,
+                        url=d.get("url"),
+                        abstract=(d.get("text") or "")[:500],
+                    )
+            except Exception as e:
+                print(f"[retrieve_local_node] memory record failed for {arxiv_id}: {e}")
 
     return {
         "retrieved_docs": docs,

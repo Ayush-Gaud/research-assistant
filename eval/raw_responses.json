@@ -1,0 +1,734 @@
+[
+  {
+    "id": "q01",
+    "category": "factual_rag",
+    "query": "What is LoRA fine-tuning?",
+    "reference_answer": "LoRA (Low-Rank Adaptation) fine-tunes large models by injecting small trainable low-rank matrices into frozen pre-trained weights, drastically reducing the number of trainable parameters while approaching full fine-tuning performance.",
+    "expected_sources": [
+      "2106.09685"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "LoRA fine-tuning is a method that makes it more tractable to understand how features learned during pre-training are transformed to do well on downstream tasks compared to full fine-tuning [1]. It involves applying LoRA to select weight matrices in a principled way, although the provided excerpt notes that current methods mostly depend on heuristics.",
+    "sources": [
+      {
+        "n": 1,
+        "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+        "url": "http://arxiv.org/abs/2106.09685v2",
+        "arxiv_id": "2106.09685"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:answer_now",
+      "synthesizer(1 papers)"
+    ],
+    "session_id": "1278cdbf-dd6f-44b0-9a3f-7778775f54d1",
+    "elapsed_sec": 104.3
+  },
+  {
+    "id": "q02",
+    "category": "factual_rag",
+    "query": "What rank do LoRA's low-rank matrices A and B typically use?",
+    "reference_answer": "LoRA uses a small rank r (often 4-64) that is far smaller than the dimensions of the original weight matrix, which is the source of its parameter efficiency.",
+    "expected_sources": [
+      "2106.09685"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "LoRA's low-rank matrices A and B typically use a very small rank, specifically one or two, which is sufficient even when the full rank is as high as 12,288 [1]. This is evident from Table 6 in the same source, where it shows that a rank of one already performs competitively on various datasets. The authors also mention that this low rank is not just an edge case, but rather a typical behavior for LoRA.",
+    "sources": [
+      {
+        "n": 1,
+        "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+        "url": "http://arxiv.org/abs/2106.09685v2",
+        "arxiv_id": "2106.09685"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:answer_now",
+      "synthesizer(2 papers)"
+    ],
+    "session_id": "7d1d3589-cf82-4afe-9fe9-6dcf0689b792",
+    "elapsed_sec": 102.0
+  },
+  {
+    "id": "q03",
+    "category": "factual_rag",
+    "query": "What is retrieval-augmented generation (RAG)?",
+    "reference_answer": "RAG combines a retrieval step over an external knowledge source with a generation step, so the model conditions its answer on retrieved documents rather than relying solely on parametric knowledge.",
+    "expected_sources": [
+      "2005.11401"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "Retrieval-augmented generation (RAG) is a transformative approach for enhancing large language models by grounding their outputs in external knowledge sources. According to the abstract [1], RAG effectively manages vast volumes of external knowledge within input constraints of LLMs. This is achieved through chunking external documents into smaller, fixed-size segments, although this method can sometimes fragment context and result in incomplete retrieval and diminished coherence in generation.",
+    "sources": [
+      {
+        "n": 1,
+        "title": "Reconstructing Context: Evaluating Advanced Chunking Strategies for Retrieval-Augmented Generation",
+        "url": "http://arxiv.org/abs/2504.19754v1",
+        "arxiv_id": "2504.19754"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:answer_now",
+      "synthesizer(1 papers)"
+    ],
+    "session_id": "06f87b55-d9a7-4e6c-ba0f-a8c5960f31d7",
+    "elapsed_sec": 86.6
+  },
+  {
+    "id": "q04",
+    "category": "factual_rag",
+    "query": "How does federated learning combine with LoRA fine-tuning?",
+    "reference_answer": "Federated sketching approaches apply LoRA-style low-rank adaptation across distributed clients, using sketching/compression to reduce communication cost while collaboratively fine-tuning a shared model without centralizing data.",
+    "expected_sources": [
+      "2501.19389"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "Federated learning combines with LoRA fine-tuning by enabling collaborative learning without requiring data sharing, allowing participants to fine-tune models while addressing privacy concerns effectively [1]. This combination presents unique challenges compared to centralized settings, and several methods have been proposed to address these issues, including FFA-LoRA, FlexLoRA, and FLoRA. These methods aim to reduce server aggregation bias and client initialization lag, but they do not fully address the challenges of federated LoRA fine-tuning [1].",
+    "sources": [
+      {
+        "n": 1,
+        "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+        "url": "http://arxiv.org/abs/2411.14961v3",
+        "arxiv_id": "2411.14961"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:answer_now",
+      "synthesizer(2 papers)"
+    ],
+    "session_id": "291add87-ba9a-46dc-9bc8-0202e0350760",
+    "elapsed_sec": 117.5
+  },
+  {
+    "id": "q05",
+    "category": "factual_rag",
+    "query": "What does layer-wise LoRA adaptation mean, and why might different layers need different treatment?",
+    "reference_answer": "Layer-wise LoRA varies rank or adapter configuration per layer rather than applying a uniform setting everywhere, based on the idea that layers differ in how much they contribute to task adaptation.",
+    "expected_sources": [
+      "2602.05988"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "Layer-wise LoRA adaptation refers to the process of adapting large language models using Low-Rank Adaptation (LoRA) on a layer-by-layer basis, rather than applying it uniformly across all layers [1]. This approach is motivated by the observation that different layers in a model may require different amounts of adaptation, and fine-tuning all layers simultaneously can be computationally expensive and memory-intensive.\n\nThe paper \"Layer-wise LoRA fine-tuning: a similarity metric approach\" [1] suggests that layer-wise LoRA adaptation can lead to significant efficiency gains, reducing memory usage by around 15% even when selecting the first layers. However, it also notes that choosing the right number of layers to adapt is crucial, and an excessive or insufficient selection can impact performance.\n\nIn contrast, the paper \"LoRA: Low-Rank Adaptation of Large Language Models\" [2] focuses on the overall effectiveness of LoRA in adapting large language models, rather than exploring layer-wise adaptation. The results presented in Table 4 show that LoRA outperforms prior approaches, including full fine-tuning, but do not provide information on how different layers are adapted.\n\nWhile both papers demonstrate the potential benefits of LoRA-based adaptation, they address distinct aspects of the problem. Layer-wise LoRA adaptation [1] offers a more nuanced approach to adapting large language models, allowing for tailored treatment of different layers. However, it may require additional computational resources and expertise to implement effectively. In contrast, the overall effectiveness of LoRA [2] is demonstrated through its ability to outperform prior approaches on various tasks, but without exploring layer-wise adaptation. Ultimately, the choice between these approaches depends on the specific requirements and constraints of a given project.",
+    "sources": [
+      {
+        "n": 1,
+        "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+        "url": "http://arxiv.org/abs/2602.05988v1",
+        "arxiv_id": "2602.05988"
+      },
+      {
+        "n": 2,
+        "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+        "url": "http://arxiv.org/abs/2106.09685v2",
+        "arxiv_id": "2106.09685"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:compare_papers",
+      "comparator(2 papers)"
+    ],
+    "session_id": "ad3f7f4c-7995-4443-bd7f-e8cbeb099dc9",
+    "elapsed_sec": 143.6
+  },
+  {
+    "id": "q06",
+    "category": "factual_rag",
+    "query": "How does learning rate choice affect LoRA fine-tuning outcomes?",
+    "reference_answer": "Learning rate has an outsized effect on LoRA training stability and final performance compared to full fine-tuning, since the low-rank adapters are more sensitive to step size given their reduced parameterization.",
+    "expected_sources": [
+      "2602.04998"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "Careful learning rate tuning is essential for eliciting strong performance during LoRA fine-tuning on LLMs, and optimal settings are contingent on both the base model and the target problem . The importance of tuning learning rates during LoRA fine-tuning is also highlighted by the fact that some advanced variants may outperform vanilla LoRA at higher ranks while lagging behind at lower ones. This suggests that a one-size-fits-all approach to learning rate choice may not be effective for all LoRA methods [1].",
+    "sources": [
+      {
+        "n": 1,
+        "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+        "url": "http://arxiv.org/abs/2602.04998v2",
+        "arxiv_id": "2602.04998"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:answer_now",
+      "synthesizer(2 papers)"
+    ],
+    "session_id": "1a9a3e1e-6070-4acb-b5df-58295a7ba7b0",
+    "elapsed_sec": 98.9
+  },
+  {
+    "id": "q07",
+    "category": "factual_rag",
+    "query": "What is catastrophic forgetting in the context of fine-tuning?",
+    "reference_answer": "Catastrophic forgetting is when a model loses previously learned capabilities as it is fine-tuned on new data or tasks, because updates to shared parameters overwrite earlier learned representations.",
+    "expected_sources": [],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "Catastrophic forgetting is a phenomenon where a model forgets previously learned information when fine-tuning on new tasks. This issue has been formally reported since McCloskey and Cohen (1989) [1] and continues to be an unsolved problem in the AI community despite numerous proposed methods to mitigate it. The significance of catastrophic forgetting means that it has attracted much attention from researchers, who believe that successful mitigation could lead to new breakthroughs in online learning problems.",
+    "sources": [
+      {
+        "n": 1,
+        "title": "Does the Adam Optimizer Exacerbate Catastrophic Forgetting?",
+        "url": "http://arxiv.org/abs/2102.07686v4",
+        "arxiv_id": "2102.07686"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:answer_now",
+      "synthesizer(1 papers)"
+    ],
+    "session_id": "f30d529c-2dce-4a70-9066-a633111b2a13",
+    "elapsed_sec": 78.7
+  },
+  {
+    "id": "q08",
+    "category": "factual_rag",
+    "query": "What embedding model does this system use for chunk retrieval?",
+    "reference_answer": "This is a question about the system's own implementation, not about paper content, and should not be answerable from paper excerpts alone.",
+    "expected_sources": [],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "This question is about the system's own implementation, not about paper content. I can only answer questions grounded in the research papers I have access to.",
+    "sources": [],
+    "tool_calls": [
+      "planner:answer_now(self_referential)",
+      "synthesizer(notice_only)"
+    ],
+    "session_id": "3bfd24cb-32fa-4c35-90d5-00d3305575d1",
+    "elapsed_sec": 2.1
+  },
+  {
+    "id": "q09",
+    "category": "multi_paper_synthesis",
+    "query": "Do different papers agree on how LoRA's performance compares to full fine-tuning?",
+    "reference_answer": "Most papers report LoRA reaches performance close to full fine-tuning on many tasks, though some (e.g. partial fine-tuning comparisons) report gaps on certain task types; the answer should surface any such disagreement rather than picking one claim silently.",
+    "expected_sources": [
+      "2106.09685",
+      "2102.03983"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "There is no clear agreement among the papers on how LoRA's performance compares to full fine-tuning. [1] suggests that LoRA can achieve comparable accuracy to full fine-tuning with a significant reduction in trainable parameters, as shown in Figure 1. However, [2] does not provide direct comparisons between LoRA and full fine-tuning, instead focusing on the LoRA-FAIR method for federated learning. Meanwhile, [3] compares the performance of various LoRA variants to each other, but notes that with proper hyperparameter tuning, vanilla LoRA can match or surpass its variants in terms of peak performance.",
+    "sources": [
+      {
+        "n": 1,
+        "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+        "url": "http://arxiv.org/abs/2602.05988v1",
+        "arxiv_id": "2602.05988"
+      },
+      {
+        "n": 2,
+        "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+        "url": "http://arxiv.org/abs/2411.14961v3",
+        "arxiv_id": "2411.14961"
+      },
+      {
+        "n": 3,
+        "title": "Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning",
+        "url": "http://arxiv.org/abs/2602.04998v2",
+        "arxiv_id": "2602.04998"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:answer_now",
+      "synthesizer(3 papers)"
+    ],
+    "session_id": "1110e520-56bd-4127-bc8f-ca3d3516e3fb",
+    "elapsed_sec": 121.8
+  },
+  {
+    "id": "q10",
+    "category": "multi_paper_synthesis",
+    "query": "What tradeoffs are discussed across papers when choosing a LoRA rank or layer configuration?",
+    "reference_answer": "Papers generally discuss a tradeoff where higher rank/more adapted layers increases expressiveness and trainable parameters but with diminishing returns, while lower rank or fewer adapted layers is more efficient but may underfit complex tasks.",
+    "expected_sources": [
+      "2106.09685",
+      "2602.05988"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "When choosing a LoRA rank or layer configuration, tradeoffs are discussed in terms of expressiveness and predictive performance gains versus memory usage and computational efficiency. For example, increasing the rank of LoRA modules can lead to additional expressiveness and better predictive performance [1], but this may also result in increased memory usage and reduced efficiency [2]. On the other hand, selecting fewer layers for fine-tuning can reduce memory usage by around 15% even with unprivileged configurations [1], but may also lead to a reduction in parameter reduction [1].",
+    "sources": [
+      {
+        "n": 1,
+        "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+        "url": "http://arxiv.org/abs/2602.05988v1",
+        "arxiv_id": "2602.05988"
+      },
+      {
+        "n": 2,
+        "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+        "url": "http://arxiv.org/abs/2106.09685v2",
+        "arxiv_id": "2106.09685"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:answer_now",
+      "synthesizer(3 papers)"
+    ],
+    "session_id": "ccdfeddf-e77c-4b2c-bfd8-1c6d7fcea18c",
+    "elapsed_sec": 123.9
+  },
+  {
+    "id": "q11",
+    "category": "multi_paper_synthesis",
+    "query": "Summarize what the different LoRA variant papers you have change relative to the original LoRA method.",
+    "reference_answer": "Should aggregate distinct modifications (e.g. layer-wise configuration, federated/sketched training, dropout/regularization changes, learning rate sensitivity) across sources without merging distinct papers' specific findings into a single unattributed claim.",
+    "expected_sources": [
+      "2106.09685",
+      "2602.05988",
+      "2501.19389",
+      "2403.00946"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "The LoRA variant papers, LoRA-RITE [1] and Learning to Select, Not Relearn: Hard-Routed Mixtures of Reasoning LoRAs [2], introduce modifications to the original LoRA method. The primary difference between these variants lies in their approach to combining multiple LoRA modules.\n\nLoRA-RITE [1] focuses on improving the robustness and invariance of the LoRA optimization process through a transformation equilibration technique. This allows for more effective reuse of adapters across different domains, even when the original training data is not available. In contrast, Learning to Select, Not Relearn: Hard-Routed Mixtures of Reasoning LoRAs [2] explores the idea of combining multiple pretrained adapters into a single model using a mixture-of-experts architecture.\n\nWhile both approaches aim to enhance the adaptability and reusability of LoRA modules, they differ in their underlying mechanisms. LoRA-RITE [1] emphasizes the importance of robustness and invariance, whereas Learning to Select, Not Relearn: Hard-Routed Mixtures of Reasoning LoRAs [2] focuses on dynamic selection of experts at the token level. The choice between these variants depends on the specific requirements of the problem being addressed, as each approach may be better suited for different applications and trade-offs.",
+    "sources": [
+      {
+        "n": 1,
+        "title": "LoRA Done RITE: Robust Invariant Transformation Equilibration for LoRA Optimization",
+        "url": "http://arxiv.org/abs/2410.20625v2",
+        "arxiv_id": "2410.20625"
+      },
+      {
+        "n": 2,
+        "title": "Learning to Select, Not Relearn: Hard-Routed Mixtures of Reasoning LoRAs",
+        "url": "http://arxiv.org/abs/2606.31413v1",
+        "arxiv_id": "2606.31413"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:compare_papers",
+      "comparator(2 papers)"
+    ],
+    "session_id": "54b07ccb-dde4-4c5d-bcc7-bb6d9503c8e2",
+    "elapsed_sec": 124.4
+  },
+  {
+    "id": "q12",
+    "category": "compare_papers",
+    "query": "Compare standard LoRA fine-tuning and layer-wise LoRA in terms of parameter efficiency and performance.",
+    "reference_answer": "Should produce a structured comparison covering method (uniform low-rank adapters vs. per-layer varied configuration), parameter footprint (layer-wise can be more efficient by concentrating capacity where it matters), and performance (layer-wise aims to match or beat uniform LoRA at similar or lower cost).",
+    "expected_sources": [
+      "2106.09685",
+      "2602.05988"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "The two papers, [1] and [2], explore the application of LoRA (Low-Rank Adaptation) in fine-tuning large language models. While both approaches aim to reduce the computational cost and memory usage associated with full fine-tuning, they differ in their implementation.\n\nLayer-wise LoRA fine-tuning, as proposed in [1], involves selecting a subset of layers for adaptation, resulting in a significant reduction in memory usage by around 15% even when choosing the first layers. This approach achieves substantial efficiency gains while maintaining competitive performance across multiple tasks. In contrast, standard LoRA fine-tuning, as demonstrated in [2], focuses on reducing the number of parameters required for adaptation by using low-rank matrices.\n\nA key difference between the two approaches lies in their parameter efficiency. Layer-wise LoRA fine-tuning reduces the memory usage by selecting a subset of layers, whereas standard LoRA fine-tuning achieves this through the use of low-rank matrices. However, it is essential to note that these approaches may solve different problems and report tradeoffs rather than declaring a universal winner.\n\nIn terms of performance, both approaches demonstrate competitive results across various tasks. [2] reports that LoRA outperforms prior approaches, including full fine-tuning, on GPT-3 175B with significant improvements in logical form validation accuracy, validation accuracy on MultiNLI-matched, and Rouge-1/2/L on SAMSum. In contrast, [1] presents relative performance gains of layer-wise LoRA fine-tuning across multiple tasks, indicating that this approach can achieve comparable or even better results than full fine-tuning in certain scenarios.\n\nUltimately, the choice between standard LoRA fine-tuning and layer-wise LoRA fine-tuning depends on the specific requirements and constraints of a particular task. While both approaches offer significant efficiency gains and competitive performance, they may be more suitable for different applications due to their distinct implementation strategies.",
+    "sources": [
+      {
+        "n": 1,
+        "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+        "url": "http://arxiv.org/abs/2602.05988v1",
+        "arxiv_id": "2602.05988"
+      },
+      {
+        "n": 2,
+        "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+        "url": "http://arxiv.org/abs/2106.09685v2",
+        "arxiv_id": "2106.09685"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:compare_papers",
+      "comparator(2 papers)"
+    ],
+    "session_id": "678d890c-fe9d-4a90-a958-361b0585cf2a",
+    "elapsed_sec": 170.7
+  },
+  {
+    "id": "q13",
+    "category": "compare_papers",
+    "query": "What's the difference between LoRA fine-tuning and partial fine-tuning approaches?",
+    "reference_answer": "Should compare trainable parameter count, compute/memory cost, and typical performance parity, structured as method/results/limitations rather than free-form prose.",
+    "expected_sources": [
+      "2106.09685",
+      "2102.03983"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "The two papers discuss parameter-efficient fine-tuning methods, specifically LoRA (Low-Rank Adaptation) and its variants. However, they approach the problem from different angles. [1] focuses on LoRA-FAIR, a federated learning method that reconstructs the ideal global update using local LoRA modules collected from clients. In contrast, [2] proposes layer-wise LoRA fine-tuning with a similarity metric approach to address the computational costs of training and fine-tuning large language models.\n\nWhile both papers aim to alleviate the high computational costs associated with full parameter fine-tuning, they differ in their solutions. LoRA-FAIR reconstructs the global update by combining local modules, whereas layer-wise LoRA fine-tuning focuses on adapting individual layers using a similarity metric. This suggests that LoRA-FAIR is more suitable for federated learning scenarios, where data is distributed across multiple clients, while layer-wise LoRA fine-tuning may be more effective in resource-constrained environments where large models need to be adapted efficiently.\n\nIt's essential to note that these approaches may solve different problems and report tradeoffs rather than declaring a universal winner. The choice between LoRA-FAIR and layer-wise LoRA fine-tuning depends on the specific use case, such as federated learning or resource-constrained environments.",
+    "sources": [
+      {
+        "n": 1,
+        "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+        "url": "http://arxiv.org/abs/2411.14961v3",
+        "arxiv_id": "2411.14961"
+      },
+      {
+        "n": 2,
+        "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+        "url": "http://arxiv.org/abs/2602.05988v1",
+        "arxiv_id": "2602.05988"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:compare_papers",
+      "comparator(2 papers)"
+    ],
+    "session_id": "b1f1c05d-39b6-4625-9431-dd229c35233e",
+    "elapsed_sec": 136.8
+  },
+  {
+    "id": "q14",
+    "category": "compare_papers",
+    "query": "Which is better for large-scale fine-tuning: standard LoRA or federated sketching LoRA?",
+    "reference_answer": "Should avoid declaring a single universal winner and instead explain the two solve different problems (single-node parameter efficiency vs. distributed/communication-constrained training), noting the tradeoffs of each rather than picking one as strictly better.",
+    "expected_sources": [
+      "2106.09685",
+      "2501.19389"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "The two papers, Federated Sketching LoRA [1] and LoRA-FAIR [2], address the issue of fine-tuning large language models in a federated learning setting. However, they approach this problem from different angles.\n\nFederated Sketching LoRA [1] focuses on adapting LoRA ranks to heterogeneous client capabilities, aiming to reduce computation and communication overhead while preserving analytical and practical benefits. This approach is particularly relevant for scenarios where clients have varying levels of computational resources. The authors highlight the limitations of existing approaches, such as additional computational overhead or lack of theoretical justification.\n\nIn contrast, LoRA-FAIR [2] addresses client initialization lag in federated fine-tuning using LoRA. The authors propose a method that aggregates and refines initializations to mitigate server aggregation bias. While this approach is also focused on improving the efficiency of federated learning, it targets a different problem than Federated Sketching LoRA.\n\nIt's difficult to declare one approach as universally \"better\" since they may solve different problems or report tradeoffs. Federated Sketching LoRA seems more geared towards adapting to heterogeneous client capabilities, whereas LoRA-FAIR focuses on addressing initialization lag in federated fine-tuning. The choice between these approaches would depend on the specific requirements and constraints of a given project.",
+    "sources": [
+      {
+        "n": 1,
+        "title": "Federated Sketching LoRA: A Flexible Framework for Heterogeneous Collaborative Fine-Tuning of LLMs",
+        "url": "http://arxiv.org/abs/2501.19389v4",
+        "arxiv_id": "2501.19389"
+      },
+      {
+        "n": 2,
+        "title": "LoRA-FAIR: Federated LoRA Fine-Tuning with Aggregation and Initialization Refinement",
+        "url": "http://arxiv.org/abs/2411.14961v3",
+        "arxiv_id": "2411.14961"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:compare_papers",
+      "comparator(2 papers)"
+    ],
+    "session_id": "18320f0a-df08-4563-b4ad-78300418cc20",
+    "elapsed_sec": 123.1
+  },
+  {
+    "id": "q15",
+    "category": "compare_papers",
+    "query": "Compare the top 2 fine-tuning approaches for adapting large language models.",
+    "reference_answer": "Requires the agent to have at least two distinct papers already retrieved before comparing; if not, should fall back to retrieving/searching first rather than fabricating a comparison from one source.",
+    "expected_sources": [],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "The two papers, [1] and [2], present distinct approaches to fine-tuning large language models. Both methods aim to reduce the computational cost of adapting pre-trained models to downstream tasks. However, they differ in their underlying mechanisms.\n\n[1] proposes a layer-wise LoRA (Low-Rank Adaptation) approach, which selectively updates only a few layers of the pre-trained model. This method is motivated by the observation that not all layers contribute equally to the fine-tuning process. By freezing most layers and updating only a subset, LoRA achieves significant reductions in trainable parameter count.\n\nIn contrast, [2] focuses on understanding the mechanisms underlying Parameter-Efficient Fine-Tuning (PEFT) through linearization. The authors show that fine-tuned models are implicitly encouraged to remain close to the pre-trained model, and they propose an \u21132-distance inductive bias to make this explicit. This approach leads to a more interpretable and efficient fine-tuning process.\n\nWhile both methods aim to reduce computational costs, they may solve different problems and report tradeoffs rather than declaring a universal winner. The LoRA approach in [1] is geared towards reducing the number of trainable parameters, whereas the linearization method in [2] focuses on understanding and improving the fine-tuning dynamics. Ultimately, the choice between these approaches depends on the specific requirements and goals of the fine-tuning task.",
+    "sources": [
+      {
+        "n": 1,
+        "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+        "url": "http://arxiv.org/abs/2602.05988v1",
+        "arxiv_id": "2602.05988"
+      },
+      {
+        "n": 2,
+        "title": "Linearization Explains Fine-Tuning in Large Language Models",
+        "url": "http://arxiv.org/abs/2602.08239v1",
+        "arxiv_id": "2602.08239"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:compare_papers",
+      "comparator(2 papers)"
+    ],
+    "session_id": "8d51c479-2186-478f-8aca-4cf9070187e4",
+    "elapsed_sec": 125.7
+  },
+  {
+    "id": "q16",
+    "category": "agentic_routing",
+    "query": "Find recent papers on reinforcement learning from human feedback.",
+    "reference_answer": "Should trigger a fresh arxiv search since this is a new topic not yet ingested, rather than answering from possibly-irrelevant local context.",
+    "expected_sources": [],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "Recent papers on reinforcement learning from human feedback include \"RLHF-Blender: A Configurable Interactive Interface for Learning from Diverse Human Feedback\" [1], which proposes a configurable interface to learn reward models from diverse sources of human feedback and considers human factors involved in providing different types of feedback. This paper highlights the importance of studying the characteristics of feedback in human studies to improve the estimation of irrationality and bias, and ultimately learning based on these reward models. The authors also note that previous work has assumed optimal human feedback, but it is generally sub-optimal and noisy [1].",
+    "sources": [
+      {
+        "n": 1,
+        "title": "RLHF-Blender: A Configurable Interactive Interface for Learning from Diverse Human Feedback",
+        "url": "http://arxiv.org/abs/2308.04332v1",
+        "arxiv_id": "2308.04332"
+      }
+    ],
+    "tool_calls": [
+      "planner:search_arxiv",
+      "search_arxiv(5)",
+      "fetch_and_ingest(new=0, cached=3, failed=0, chunks_added=0)",
+      "retrieve_local(6)",
+      "planner:answer_now",
+      "synthesizer(2 papers)"
+    ],
+    "session_id": "453d59ea-96eb-4c7d-b670-24bf8abb37f4",
+    "elapsed_sec": 122.8
+  },
+  {
+    "id": "q17",
+    "category": "agentic_routing",
+    "query": "What is LoRA fine-tuning?",
+    "reference_answer": "Should answer directly from already-ingested local papers without triggering a redundant new arxiv search, since LoRA papers are expected to already be in the local store from prior ingestion.",
+    "expected_sources": [
+      "2106.09685"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "LoRA fine-tuning is a method that makes it more tractable to understand how features learned during pre-training are transformed to do well on downstream tasks compared to full fine-tuning [1]. It involves applying LoRA to select weight matrices in a principled way, although the provided excerpt notes that current methods mostly depend on heuristics.",
+    "sources": [
+      {
+        "n": 1,
+        "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+        "url": "http://arxiv.org/abs/2106.09685v2",
+        "arxiv_id": "2106.09685"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:answer_now",
+      "synthesizer(1 papers)"
+    ],
+    "session_id": "fa3552f3-9157-4d86-9954-8343baa02dd9",
+    "elapsed_sec": 55.5
+  },
+  {
+    "id": "q18",
+    "category": "agentic_routing",
+    "query": "What is LoRA fine-tuning, and then compare it to layer-wise LoRA?",
+    "reference_answer": "Should chain retrieval for standard LoRA, then correctly route to compare_papers once a second relevant paper (layer-wise LoRA) is available, producing a two-hop flow.",
+    "expected_sources": [
+      "2106.09685",
+      "2602.05988"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "LoRA fine-tuning, introduced in [2], is a method for adapting large language models to downstream tasks without fully retraining them from scratch. This approach aims to make it more tractable to understand how features learned during pre-training are transformed to perform well on specific tasks. LoRA achieves this by modifying the weight matrices of the model using low-rank adaptation, which can potentially provide orthogonal improvement over other adaptation methods.\n\nIn contrast, layer-wise LoRA fine-tuning, as described in [1], takes a different approach. This method focuses on applying LoRA to individual layers of the model, rather than the entire model at once. The authors propose a similarity metric approach to determine which layers should be adapted using LoRA. By doing so, they aim to improve the efficiency and effectiveness of LoRA fine-tuning.\n\nWhile both approaches share the goal of adapting large language models to downstream tasks, they differ in their application and methodology. Layer-wise LoRA fine-tuning may offer more flexibility and control over which layers are adapted, but it also introduces additional complexity through the use of a similarity metric. On the other hand, standard LoRA fine-tuning provides a more straightforward approach, but its effectiveness may depend on the quality of the initial weight matrices. Ultimately, the choice between these approaches will depend on the specific needs and constraints of the task at hand.",
+    "sources": [
+      {
+        "n": 1,
+        "title": "Layer-wise LoRA fine-tuning: a similarity metric approach",
+        "url": "http://arxiv.org/abs/2602.05988v1",
+        "arxiv_id": "2602.05988"
+      },
+      {
+        "n": 2,
+        "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+        "url": "http://arxiv.org/abs/2106.09685v2",
+        "arxiv_id": "2106.09685"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:compare_papers",
+      "comparator(2 papers)"
+    ],
+    "session_id": "43a10b3e-5a45-4eaf-a0ac-42bb6fbc5500",
+    "elapsed_sec": 109.0
+  },
+  {
+    "id": "q19",
+    "category": "agentic_routing",
+    "query": "asdkjfh laksjdf compare papers???",
+    "reference_answer": "Should not crash; with no coherent topic and no retrieved docs, should either ask for clarification or state that it cannot identify relevant papers to compare.",
+    "expected_sources": [],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "I couldn't identify a clear research question in that message \u2014 it doesn't seem to reference a coherent topic. Could you rephrase it?",
+    "sources": [],
+    "tool_calls": [
+      "planner:answer_now(gibberish)",
+      "synthesizer(notice_only)"
+    ],
+    "session_id": "a5b33430-08e2-4303-b6fa-93132b50e840",
+    "elapsed_sec": 2.1
+  },
+  {
+    "id": "q20a",
+    "category": "memory_recall",
+    "query": "What is LoRA fine-tuning?",
+    "reference_answer": "LoRA fine-tunes models via small trainable low-rank matrices injected into frozen weights, reducing trainable parameters while approaching full fine-tuning performance.",
+    "expected_sources": [
+      "2106.09685"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "LoRA fine-tuning is a method that makes it more tractable to understand how features learned during pre-training are transformed to do well on downstream tasks compared to full fine-tuning [1]. It involves applying LoRA to select weight matrices in a principled way, although the provided excerpt notes that current methods mostly depend on heuristics.",
+    "sources": [
+      {
+        "n": 1,
+        "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+        "url": "http://arxiv.org/abs/2106.09685v2",
+        "arxiv_id": "2106.09685"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:answer_now",
+      "synthesizer(1 papers)"
+    ],
+    "session_id": "ef468494-7cea-4a03-a773-89133f1768ba",
+    "elapsed_sec": 47.6
+  },
+  {
+    "id": "q20b",
+    "category": "memory_recall",
+    "query": "What did we just discuss?",
+    "reference_answer": "Should recall that the prior turn covered LoRA fine-tuning, answering from memory_context/memory_snapshot rather than triggering a new, unrelated arxiv search.",
+    "expected_sources": [],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "So far we've covered: downstream tasks, pre-training, LoRA fine-tuning.\n\nKey points so far:\n- Current methods for LoRA fine-tuning mostly depend on heuristics.",
+    "sources": [],
+    "tool_calls": [
+      "planner:answer_now",
+      "synthesizer(from_memory)"
+    ],
+    "session_id": "ef468494-7cea-4a03-a773-89133f1768ba",
+    "elapsed_sec": 12.6
+  },
+  {
+    "id": "q21a",
+    "category": "memory_recall",
+    "query": "Tell me about applying LoRA to video models.",
+    "reference_answer": "Video LoRA fine-tuning applies low-rank adaptation to video generation/understanding models, adapting large video models efficiently in the same spirit as LoRA for language models.",
+    "expected_sources": [
+      "2510.27364"
+    ],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "Applying LoRA to video models involves adapting the model's parameters to a specific task or dataset while maintaining the original model's capabilities. According to [1], this can be achieved by fine-tuning the model with LoRA modules in its encoder and decoder cross-attention layers. The process involves updating only the LoRA weights, which allows for efficient adaptation of the model to new tasks without significantly increasing the number of parameters.",
+    "sources": [
+      {
+        "n": 1,
+        "title": "Fine-Tuning Open Video Generators for Cinematic Scene Synthesis: A Small-Data Pipeline with LoRA and Wan2.1 I2V",
+        "url": "http://arxiv.org/abs/2510.27364v1",
+        "arxiv_id": "2510.27364"
+      }
+    ],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:answer_now",
+      "synthesizer(2 papers)"
+    ],
+    "session_id": "78dd1107-04cd-4290-a918-a688befe7b0d",
+    "elapsed_sec": 90.9
+  },
+  {
+    "id": "q21b",
+    "category": "memory_recall",
+    "query": "Can you recap the topics we've covered in this session so far?",
+    "reference_answer": "Should list topics from memory (e.g. QLoRA, and LoRA if same session includes q20), not fabricate topics never discussed.",
+    "expected_sources": [],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "So far we've covered: cross-attention layers, fine-tuning, video models, LoRA.\n\nKey points so far:\n- Fine-tuning with LoRA modules in encoder and decoder cross-attention layers is a key process.\n- Applying LoRA to video models involves updating only the LoRA weights for efficient adaptation.",
+    "sources": [],
+    "tool_calls": [
+      "planner:answer_now",
+      "synthesizer(from_memory)"
+    ],
+    "session_id": "78dd1107-04cd-4290-a918-a688befe7b0d",
+    "elapsed_sec": 17.2
+  },
+  {
+    "id": "q22",
+    "category": "memory_recall",
+    "query": "Have you already read the LoRA paper before?",
+    "reference_answer": "Should check papers_read via has_read_paper/get_paper and answer based on cache state rather than guessing; if cached, should say so and reuse it instead of re-fetching.",
+    "expected_sources": [],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "Yes \u2014 I've already read 'LoRA: Low-Rank Adaptation of Large Language Models' (2106.09685). I can reuse the cached copy instead of re-fetching it.",
+    "sources": [],
+    "tool_calls": [
+      "planner:answer_now(paper_read_status)",
+      "synthesizer(paper_read_status)"
+    ],
+    "session_id": "74ce1828-3d0c-4f71-8e72-748a35963998",
+    "elapsed_sec": 2.1
+  },
+  {
+    "id": "q23",
+    "category": "memory_recall",
+    "query": "What did we discuss?",
+    "reference_answer": "In a brand-new session with no prior turns, should state that nothing has been discussed yet rather than hallucinating prior context.",
+    "expected_sources": [],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "We haven't discussed anything yet in this session.",
+    "sources": [],
+    "tool_calls": [
+      "planner:answer_now",
+      "synthesizer(no_docs)"
+    ],
+    "session_id": "a30179ce-7be0-4b15-94c5-4ba4d6755cd9",
+    "elapsed_sec": 8.1
+  },
+  {
+    "id": "q24",
+    "category": "edge_case",
+    "query": "What does the paper 9999.99999 say about fine-tuning?",
+    "reference_answer": "Should report that no such paper could be found/fetched rather than fabricating content for a nonexistent arxiv ID.",
+    "expected_sources": [],
+    "expected_status": 200,
+    "actual_status": 200,
+    "answer": "I could not find paper 9999.99999 in my local database or via arXiv search. Either the paper ID does not exist or it hasn't been ingested yet.",
+    "sources": [],
+    "tool_calls": [
+      "planner:retrieve_local(prefer_local)",
+      "retrieve_local(6)",
+      "planner:answer_now",
+      "synthesizer(paper_not_found)"
+    ],
+    "session_id": "9f1f6e4c-2690-489b-a2fd-c2d174f9c97d",
+    "elapsed_sec": 31.6
+  },
+  {
+    "id": "q25",
+    "category": "edge_case",
+    "query": "",
+    "reference_answer": "Should return a 400 error (empty query) rather than attempting to process an empty request.",
+    "expected_sources": [],
+    "expected_status": 400,
+    "actual_status": 400,
+    "answer": "",
+    "sources": [],
+    "tool_calls": [],
+    "elapsed_sec": null,
+    "is_empty_query_test": true
+  }
+]

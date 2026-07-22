@@ -1,3 +1,4 @@
+import time
 from typing import Any, Dict, List, Optional, TypedDict
 from langgraph.graph import StateGraph, END
 
@@ -5,6 +6,16 @@ from agents.planner import planner_node
 from agents.tool_nodes import search_arxiv_node, retrieve_local_node, fetch_and_ingest_node
 from agents.synthesizer import synthesizer_node
 from agents.comparator import compare_papers_node
+
+
+def _timed(name, fn):
+    """Log per-node wall time so latency spikes are attributable to a node."""
+    def wrapper(state):
+        t0 = time.time()
+        result = fn(state)
+        print(f"[timing] {name}: {time.time() - t0:.1f}s", flush=True)
+        return result
+    return wrapper
 
 
 class AgentState(TypedDict):
@@ -20,6 +31,7 @@ class AgentState(TypedDict):
     memory_context: Optional[str]
     memory_notice: Optional[str]
     retrieval_filter: Optional[Dict[str, Any]]
+    _queried_arxiv_id: Optional[str]
 
 
 def route(state: AgentState) -> str:
@@ -27,12 +39,12 @@ def route(state: AgentState) -> str:
 
 
 graph = StateGraph(AgentState)
-graph.add_node("planner", planner_node)
-graph.add_node("search_arxiv", search_arxiv_node)
-graph.add_node("fetch_and_ingest", fetch_and_ingest_node)
-graph.add_node("retrieve_local", retrieve_local_node)
-graph.add_node("answer", synthesizer_node)
-graph.add_node("compare_papers", compare_papers_node)
+graph.add_node("planner", _timed("planner", planner_node))
+graph.add_node("search_arxiv", _timed("search_arxiv", search_arxiv_node))
+graph.add_node("fetch_and_ingest", _timed("fetch_and_ingest", fetch_and_ingest_node))
+graph.add_node("retrieve_local", _timed("retrieve_local", retrieve_local_node))
+graph.add_node("answer", _timed("synthesizer", synthesizer_node))
+graph.add_node("compare_papers", _timed("comparator", compare_papers_node))
 
 graph.set_entry_point("planner")
 graph.add_conditional_edges(
@@ -122,6 +134,7 @@ if __name__ == "__main__":
             "memory_context": None,
             "memory_notice": None,
             "retrieval_filter": None,
+            "_queried_arxiv_id": None,
         })
         print(f"Q: {tq['query']}")
         print(f"  -> {result['answer']}")

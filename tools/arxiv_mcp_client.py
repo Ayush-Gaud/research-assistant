@@ -39,14 +39,14 @@ async def _search_arxiv_async(
     async with stdio_client(server_params) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
-            result = await session.call_tool(
-                "search_arxiv_tool",
-                {
+            result = await asyncio.wait_for(
+                session.call_tool("search_arxiv_tool", {
                     "topic": topic,
                     "max_results": max_results,
                     "sort_by": sort_by,
                     "sort_order": sort_order,
-                },
+                }),
+                timeout=20,  # fail fast instead of hanging the whole eval run
             )
 
     if result.isError:

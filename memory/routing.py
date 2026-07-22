@@ -24,6 +24,20 @@ from memory.schema import MemorySnapshot
 # Matches standard arXiv ID formats: 2106.09685, 2106.09685v2, arXiv:2106.09685
 ARXIV_ID_PATTERN = re.compile(r"\b(\d{4}\.\d{4,5})(v\d+)?\b")
 
+# "Have you already read the LoRA paper?" / "did you read paper 2106.09685?"
+READ_PAPER_PATTERNS = [
+    re.compile(
+        r"(?:have you (?:already )?read|already read|did you read|have you seen)"
+        r".{0,60}?(?:the\s+)?([a-zA-Z][\w\-]*(?:\s+[a-zA-Z][\w\-]*){0,3})\s+paper",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"(?:have you (?:already )?read|already read|did you read|have you seen)"
+        r".{0,40}?paper\s+(?:arxiv:)?(\d{4}\.\d{4,5})",
+        re.IGNORECASE,
+    ),
+]
+
 
 def extract_arxiv_id(query: str) -> Optional[str]:
     """
@@ -35,12 +49,51 @@ def extract_arxiv_id(query: str) -> Optional[str]:
     return match.group(1) if match else None
 
 
+MEMORY_RECALL_KEYWORDS = {
+    "what did we discuss", "what did we just discuss", "what have we covered",
+    "what did we talk about", "earlier you said", "you mentioned",
+    "recap", "summarize our", "summarize what we", "summarize what i", "summarize what you",
+}
+
+
+def query_requests_memory_recall(query: str) -> bool:
+    q = query.lower()
+    return any(kw in q for kw in MEMORY_RECALL_KEYWORDS)
+
+
+def query_asks_if_paper_read(query: str) -> bool:
+    q = query.lower()
+    return any(
+        phrase in q
+        for phrase in (
+            "have you already read",
+            "have you read",
+            "already read the",
+            "did you read",
+            "have you seen the",
+        )
+    )
+
+
+def extract_paper_read_lookup(query: str) -> Optional[str]:
+    """
+    Extract a title keyword or arxiv id from a 'have you read X paper?' query.
+    Returns None if the query isn't that shape.
+    """
+    for pattern in READ_PAPER_PATTERNS:
+        match = pattern.search(query)
+        if match:
+            return match.group(1).strip()
+    return None
+
+
 def decide_next_action(query: str, snapshot: MemorySnapshot) -> dict:
     """
     Returns a dict:
         {
-            "action": "use_cached_paper" | "fall_through",
+            "action": "use_cached_paper" | "report_paper_read" | "fall_through",
             "arxiv_id": str | None,
+            "title_keyword": str | None,
             "notice": str | None,   # human-readable, safe to show/prepend to the final answer
         }
 
@@ -53,13 +106,28 @@ def decide_next_action(query: str, snapshot: MemorySnapshot) -> dict:
         return {
             "action": "use_cached_paper",
             "arxiv_id": arxiv_id,
+            "title_keyword": None,
             "notice": (
                 f"I've already read paper {arxiv_id} in a previous session — "
                 f"using what I remember instead of re-fetching it."
             ),
         }
 
-    return {"action": "fall_through", "arxiv_id": arxiv_id, "notice": None}
+    if query_asks_if_paper_read(query):
+        lookup = extract_paper_read_lookup(query) or arxiv_id
+        return {
+            "action": "report_paper_read",
+            "arxiv_id": arxiv_id,
+            "title_keyword": lookup,
+            "notice": None,  # planner fills this after looking up the store
+        }
+
+    return {
+        "action": "fall_through",
+        "arxiv_id": arxiv_id,
+        "title_keyword": None,
+        "notice": None,
+    }
 
 
 def topic_already_covered_notice(topic: str, snapshot: MemorySnapshot) -> Optional[str]:

@@ -54,7 +54,7 @@ class VectorStore:
         """Check if any chunks from this paper already exist (idempotency check)."""
         result = self.collection.get(where={"arxiv_id": arxiv_id}, limit=1)
         return len(result["ids"]) > 0
-    
+
     def delete_paper(self, arxiv_id: str):
         """Remove all chunks belonging to a given paper (used before re-ingest)."""
         self.collection.delete(where={"arxiv_id": arxiv_id})

@@ -20,6 +20,7 @@ Day 15-17 usage pattern:
     store.end_session(summary="...")
 """
 
+import re
 import sqlite3
 import uuid
 from contextlib import contextmanager
@@ -73,15 +74,19 @@ class MemoryStore:
             )
         return session_id
 
-    def end_session(self, summary: str = ""):
+    def end_session(self, summary: Optional[str] = None):
         self._require_session()
-        if not self._current_session_id:
-            return
         with self._conn() as conn:
-            conn.execute(
-                "UPDATE sessions SET ended_at = ?, summary = ? WHERE session_id = ?",
-                (datetime.utcnow().isoformat(), summary, self._current_session_id),
-            )
+            if summary is not None:
+                conn.execute(
+                    "UPDATE sessions SET ended_at = ?, summary = ? WHERE session_id = ?",
+                    (datetime.utcnow().isoformat(), summary, self._current_session_id),
+                )
+            else:
+                conn.execute(
+                    "UPDATE sessions SET ended_at = ? WHERE session_id = ?",
+                    (datetime.utcnow().isoformat(), self._current_session_id),
+                )
         self._current_session_id = None
 
     # -- papers_read ---------------------------------------------------------
@@ -106,6 +111,68 @@ class MemoryStore:
                 (datetime.utcnow().isoformat(), arxiv_id),
             )
         return PaperRecord(**dict(row))
+
+    def find_papers_by_title_keyword(self, keyword: str, limit: int = 5) -> list[PaperRecord]:
+        """
+        Case-insensitive whole-word match against papers_read.title.
+
+        Uses LIKE only as a cheap prefilter, then enforces a word boundary in
+        Python — a raw substring LIKE matched 'lora' inside 'expLORAtion',
+        returning completely unrelated papers for "have you read the LoRA
+        paper?". Results are ranked so the canonical paper (title starts with
+        the keyword, e.g. "LoRA: Low-Rank Adaptation...") comes before variant
+        titles, instead of whatever happened to be accessed most recently.
+        """
+        keyword = (keyword or "").strip()
+        if not keyword:
+            return []
+
+        kw_l = keyword.lower()
+        # Word boundary that treats hyphens as separators, so "Sync-LoRA"
+        # still matches "lora" but "exploration" does not.
+        boundary = re.compile(
+            rf"(?<![a-zA-Z0-9]){re.escape(kw_l)}(?![a-zA-Z0-9])"
+        )
+
+        with self._conn() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM papers_read
+                WHERE LOWER(title) LIKE ?
+                ORDER BY last_accessed_at DESC
+                LIMIT 100
+                """,
+                (f"%{kw_l}%",),
+            ).fetchall()
+
+        matches = [
+            PaperRecord(**dict(row))
+            for row in rows
+            if boundary.search((row["title"] or "").lower())
+        ]
+
+        def rank(p: PaperRecord) -> int:
+            title_l = (p.title or "").lower()
+            if title_l.startswith(f"{kw_l}:"):
+                return 0  # canonical: "LoRA: Low-Rank Adaptation..."
+            if title_l.startswith(kw_l):
+                return 1
+            return 2
+
+        matches.sort(key=rank)
+        return matches[:limit]
+
+    def list_known_papers(self, limit: int = 50) -> list[PaperRecord]:
+        with self._conn() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM papers_read
+                ORDER BY last_accessed_at DESC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+        return [PaperRecord(**dict(row)) for row in rows]
 
     def record_paper_read(
         self,
@@ -139,11 +206,26 @@ class MemoryStore:
     # -- topics_covered ------------------------------------------------------
 
     def record_topic(self, topic: str):
+        """
+        Upserts on (topic, session_id). A plain INSERT here would violate
+        the UNIQUE(topic, session_id) constraint the moment the same topic
+        is mentioned twice in one session (e.g. two follow-up turns both
+        touching "LoRA fine-tuning"), which is completely normal usage, not
+        an edge case. On a repeat mention we bump covered_at rather than
+        silently ignoring it, so "recent topics" (ordered by covered_at
+        DESC in get_recent_topics / get_memory_snapshot) actually reflects
+        recency instead of freezing at the first-ever mention.
+        """
         topic = topic.strip()  # only strip whitespace, preserve original case
         self._require_session()
         with self._conn() as conn:
             conn.execute(
-                "INSERT INTO topics_covered (topic, session_id, covered_at) VALUES (?, ?, ?)",
+                """
+                INSERT INTO topics_covered (topic, session_id, covered_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(topic, session_id) DO UPDATE SET
+                    covered_at = excluded.covered_at
+                """,
                 (topic, self._current_session_id, datetime.utcnow().isoformat()),
             )
 
@@ -152,6 +234,14 @@ class MemoryStore:
             rows = conn.execute(
                 "SELECT DISTINCT topic FROM topics_covered ORDER BY covered_at DESC LIMIT ?",
                 (limit,),
+            ).fetchall()
+        return [r["topic"] for r in rows]
+
+    def get_session_topics(self, session_id: str, limit: int = 10) -> list[str]:
+        with self._conn() as conn:
+            rows = conn.execute(
+                "SELECT DISTINCT topic FROM topics_covered WHERE session_id = ? ORDER BY covered_at DESC LIMIT ?",
+                (session_id, limit),
             ).fetchall()
         return [r["topic"] for r in rows]
 
@@ -176,6 +266,14 @@ class MemoryStore:
             rows = conn.execute(
                 "SELECT conclusion_text FROM key_conclusions ORDER BY created_at DESC LIMIT ?",
                 (limit,),
+            ).fetchall()
+        return [r["conclusion_text"] for r in rows]
+
+    def get_session_conclusions(self, session_id: str, limit: int = 10) -> list[str]:
+        with self._conn() as conn:
+            rows = conn.execute(
+                "SELECT conclusion_text FROM key_conclusions WHERE session_id = ? ORDER BY created_at DESC LIMIT ?",
+                (session_id, limit),
             ).fetchall()
         return [r["conclusion_text"] for r in rows]
 
