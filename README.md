@@ -84,8 +84,8 @@ research-assistant/
 ├── tools/            # arxiv_search, paper_fetch, MCP client
 ├── mcp_server/       # MCP server process
 ├── eval/             # questions.json, run_eval.py, results*.csv
-├── scripts/          # fetch_corpus.py — pin core papers
-├── tests/            # week1–3 smoke tests
+├── scripts/          # fetch_corpus.py: pin core papers
+├── tests/            # week1-3 smoke tests
 ├── data/             # memory.db, chroma/, raw/ (gitignored)
 └── requirements.txt
 ```
@@ -183,7 +183,7 @@ curl -s -X POST http://localhost:8000/chat \
   -H "Content-Type: application/json" \
   -d '{"query": "What is LoRA fine-tuning?"}' | tee /tmp/r1.json
 
-# Turn 2 — pass session_id from turn 1
+# Turn 2: pass session_id from turn 1
 curl -s -X POST http://localhost:8000/chat \
   -H "Content-Type: application/json" \
   -d "{\"query\": \"What did we just discuss?\", \"session_id\": \"<SESSION_ID>\"}"
@@ -206,16 +206,16 @@ curl -s -X POST http://localhost:8000/chat \
 
 27-question eval set in `eval/questions.json`, covering:
 
-- `factual_rag` — single-paper Q&A with citations
-- `multi_paper_synthesis` — cross-paper claims
-- `compare_papers` — structured comparisons
-- `agentic_routing` — search vs retrieve vs refuse
-- `memory_recall` — multi-turn session memory
-- `edge_case` — missing paper IDs, empty query
+- `factual_rag`: single-paper Q&A with citations
+- `multi_paper_synthesis`: cross-paper claims
+- `compare_papers`: structured comparisons
+- `agentic_routing`: search vs retrieve vs refuse
+- `memory_recall`: multi-turn session memory
+- `edge_case`: missing paper IDs, empty query
 
 ### Run eval
 
-**Terminal 1 — API pointed at a throwaway memory DB:**
+**Terminal 1: API pointed at a throwaway memory DB:**
 
 ```bash
 # Windows PowerShell
@@ -226,7 +226,7 @@ uvicorn api.main:api --port 8000
 MEMORY_DB_PATH=data/eval_memory.db uvicorn api.main:api --port 8000
 ```
 
-**Terminal 2 — eval client:**
+**Terminal 2: eval client:**
 
 ```bash
 # Fresh run (reset memory + regenerate answers + judge)
@@ -240,42 +240,46 @@ python eval/run_eval.py --rejudge eval/raw_responses.json --out eval/results.csv
 ```
 
 Outputs:
-- `eval/raw_responses.json` — checkpointed `/chat` answers (resumable)
-- `eval/results.csv` — scores + judge reasoning
+- `eval/raw_responses.json`: checkpointed `/chat` answers (resumable)
+- `eval/results.csv`: scores + judge reasoning
+- `eval/METRICS.md`: before/after snapshot for resume claims
 
-### Latest numbers (`results9.csv`)
+### Latest numbers (`results10.csv`)
 
 | Category | n | reference_match | faithfulness | relevance | citation_precision | citation_recall | avg latency |
 |----------|---|-----------------|--------------|-----------|--------------------|-----------------|-------------|
-| factual_rag | 8 | 3.38 | 4.25 | 5.00 | 0.58 | 0.67 | 92s |
-| multi_paper_synthesis | 3 | 3.33 | 4.33 | 5.00 | 0.33 | 0.33 | 123s |
-| compare_papers | 4 | 3.75 | 4.75 | 5.00 | 0.50 | 0.50 | 139s |
-| agentic_routing | 4 | 4.00 | 5.00 | 5.00 | 1.00 | 1.00 | 72s |
-| memory_recall | 6 | 4.50 | 4.83 | 5.00 | 1.00 | 1.00 | 30s |
-| edge_case | 2 | 5.00 | 5.00 | 5.00 | — | — | 32s |
+| factual_rag | 8 | 3.50 | 4.38 | 5.00 | 0.92 | 1.00 | 74s |
+| multi_paper_synthesis | 3 | 3.00 | 4.00 | 5.00 | 0.50 | 0.33 | 101s |
+| compare_papers | 4 | 3.33 | 4.33 | 5.00 | 0.67 | 0.67 | 135s |
+| agentic_routing | 4 | 4.00 | 5.00 | 5.00 | 1.00 | 1.00 | 89s |
+| memory_recall | 6 | 4.17 | 4.83 | 5.00 | 0.50 | 0.50 | 41s |
+| edge_case | 2 | 5.00 | 5.00 | 5.00 | n/a | n/a | 46s |
 
-Scores are 1–5 (LLM-as-judge against reference answers). Citation metrics are only computed when `expected_sources` is non-empty.
+Scores are 1 to 5 (LLM-as-judge, median of 3 runs). Citation metrics only apply when `expected_sources` is non-empty.
 
-**Strengths:** routing, memory, refusals, and several citation-perfect factual/compare questions (e.g. LoRA definition paper, layer-wise vs standard LoRA).
+On gold-sourced content questions (factual + multi-paper + compare): **75% citation precision and 75% citation recall** (was about 50% / 55% on `results9`). Factual RAG alone is **92% precision / 100% recall**. Latency on non-trivial queries: p50 about 79s, p95 about 147s (local `llama3.1:8b`).
 
-**Known gaps:** dense retrieval still prefers topical variants/surveys over some canonical papers (e.g. original RAG `2005.11401`, partial fine-tuning `2102.03983`) when many LoRA-related titles compete. Content answers can under-emphasize abstract-level claims when body chunks dominate.
+**Strengths:** factual citations, routing, memory recall behavior, refusals for gibberish and self-referential questions.
+
+**Known gaps:** multi-paper and some compare queries still pull LoRA variants instead of every expected side (especially when the query does not name the second paper clearly). Answer completeness vs the reference is often mid-3s even when the right paper is cited.
 
 ---
 
 ## Design highlights
 
-- **Prefer local first** — first hop retrieves from the ingested store unless the user explicitly asks for recent/new papers
-- **Definitional ranking** — title-shape heuristics prefer introducing papers (`Concept: ...`) over hyphenated variants (`Concept-Variant`) without hardcoding paper IDs
-- **Comparison aspects** — named A-vs-B queries re-rank (and, if needed, do one targeted fetch) so each side is represented
-- **Citation hygiene** — clamp out-of-range `[n]` markers; renumber sources to match brackets in the answer
-- **LLM deadlines** — streaming Ollama calls with wall-clock budgets + `keep_alive` to avoid mid-eval stalls from model eviction
-- **Per-node timing** — uvicorn logs `[timing] synthesizer: 95.3s` so latency spikes are attributable
+- **Prefer local first:** first hop retrieves from the ingested store unless the user asks for recent/new papers
+- **Title-aware ranking:** prefer introducing titles (`Concept: ...`) over hyphenated variants (`Concept-Variant`) without hardcoding paper IDs
+- **Comparison aspects:** named A-vs-B queries re-rank (and, if needed, do one targeted fetch) so each side is represented
+- **Citation hygiene:** clamp out-of-range `[n]` markers; renumber sources to match brackets; put the best title match first as `[1]`
+- **LLM deadlines:** streaming Ollama calls with wall-clock budgets and `keep_alive` so mid-eval stalls from model eviction are rarer
+- **Per-node timing:** uvicorn logs `[timing] synthesizer: 95.3s` so latency spikes are attributable
 
 ---
 
 ## Tests
 
 ```bash
+python -m pytest tests/test_smoke.py -q
 python tests/week1_testing.py
 python tests/week2_testing.py
 python tests/week3_testing.py

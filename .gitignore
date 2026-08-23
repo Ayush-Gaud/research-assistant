@@ -14,7 +14,10 @@ __pycache__/
 # Chroma database
 data/chroma/
 
-# Downloaded papers 
+# SQLite session / eval memory (local runtime state)
+data/*.db
+
+# Downloaded papers
 data/raw/
 
 # OS files

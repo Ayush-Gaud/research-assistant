@@ -73,8 +73,7 @@ def _is_definitional_query(query: str) -> bool:
 
 def _definitional_subjects(query: str) -> Tuple[Optional[str], List[str]]:
     """
-    Extract named concept cues from a definitional query, without mapping
-    them to any paper ID.
+    Extract named concept cues from a query, without mapping them to any paper ID.
 
     Returns (acronym_or_short_name, phrase_tokens).
     Examples:
@@ -82,6 +81,7 @@ def _definitional_subjects(query: str) -> Tuple[Optional[str], List[str]]:
       "What is retrieval-augmented generation (RAG)?"
           -> ("rag", ["retrieval", "augmented", "generation"])
       "standard LoRA vs ..." -> ("lora", ["lora"])
+      "How does federated learning combine with LoRA ...?" -> ("lora", ["lora"])
     """
     q = query.lower().strip()
     acronym = None
@@ -119,12 +119,39 @@ def _definitional_subjects(query: str) -> Tuple[Optional[str], List[str]]:
             # Prefer a short leading token (often an acronym-like name).
             acronym = phrase[0]
 
+    # Mixed-case / all-caps method names in the original query (LoRA, RAG, QLoRA).
+    if not acronym:
+        for tok in re.findall(
+            r"\b([A-Z]{2,10}|[A-Z][a-z]+[A-Z][A-Za-z0-9\-]*)\b", query
+        ):
+            candidate = tok.lower().split("-")[0]
+            if candidate not in _STOPWORDS and len(candidate) >= 2:
+                acronym = candidate
+                if not phrase:
+                    phrase = [candidate]
+                break
+
     return acronym, phrase
 
 
 def _named_subject_head(query: str) -> Optional[str]:
     acronym, phrase = _definitional_subjects(query)
     return acronym or (phrase[0] if phrase else None)
+
+
+def _wants_paper_diversity(query: str) -> bool:
+    """Multi-paper / compare / agree queries benefit from one-chunk-per-paper first."""
+    q = query.lower()
+    if split_comparison_aspects(query):
+        return True
+    return bool(
+        re.search(
+            r"\b(?:different papers|across papers|papers agree|agree on|"
+            r"variants?|compare|comparison|versus|vs\.?|difference between|"
+            r"relative to the original)\b",
+            q,
+        )
+    )
 
 
 def _title_boost(title: str, keywords: List[str], query: str = "") -> float:
@@ -181,43 +208,60 @@ def _title_boost(title: str, keywords: List[str], query: str = "") -> float:
     subject, phrase = _definitional_subjects(query)
     title_l = title.lower()
     definitional = _is_definitional_query(query)
+    # Prefer introducing papers whenever a named concept is present — not only
+    # for "what is X?" — so "standard LoRA vs federated sketching" does not
+    # promote LoRA-FAIR over the original LoRA paper.
+    named_concept = bool(subject and len(subject) >= 2)
 
-    if subject and len(subject) >= 2:
+    if named_concept:
         # Order matters: check hyphenated variants BEFORE first-token match,
         # because "LoRA-FAIR" tokenizes to ["lora", "fair"] and would otherwise
         # look like an introducing title.
         if re.match(rf"^{re.escape(subject)}\s*:", title_l):
-            boost += 0.28 if definitional else 0.18
+            boost += 0.30 if definitional else 0.24
         elif re.match(rf"^{re.escape(subject)}-", title_l):
             # "Concept-Variant: ..." — a follow-up, not the definition.
-            boost -= 0.20 if definitional else 0.12
+            boost -= 0.22 if definitional else 0.18
         elif title_terms and title_terms[0] == subject:
-            boost += 0.22 if definitional else 0.12
+            boost += 0.24 if definitional else 0.18
         elif re.search(rf"\b{re.escape(subject)}\b", title_l):
             # Concept appears only after a qualifier ("Layer-wise X",
             # "Efficient X", "Engineering the X Stack", ...).
-            boost -= 0.14 if definitional else 0.08
+            # Milder penalty when the query itself leads with that qualifier
+            # (e.g. "federated ... LoRA" → "Federated Sketching LoRA").
+            leading_qualifies = bool(
+                query_terms and title_terms and title_terms[0] == query_terms[0]
+            )
+            if leading_qualifies:
+                boost += 0.10
+            else:
+                boost -= 0.14 if definitional else 0.10
 
     # Multi-word expanded form: "Retrieval-Augmented Generation ..." for RAG.
     if phrase and len(phrase) >= 2:
         if title_terms[: len(phrase)] == phrase:
-            boost += 0.26 if definitional else 0.14
+            boost += 0.32 if definitional else 0.18
         elif all(t in t_set for t in phrase) and title_terms[:1] != phrase[:1]:
             # Phrase present but not leading — more likely a survey/variant.
-            if definitional:
-                boost -= 0.06
+            boost -= 0.10 if definitional else 0.05
 
-    return min(boost, 0.45)
+    # Leading query content token as title prefix — favors on-topic papers
+    # ("federated learning ... LoRA" → "Federated Sketching LoRA" over LoRA-FAIR).
+    if query_terms and title_terms and title_terms[0] == query_terms[0]:
+        boost += 0.12
+
+    return min(boost, 0.55)
 
 
 def _clean_aspect(text: str) -> str:
     text = re.sub(r"[?.,;:]+$", "", text.strip())
     text = re.sub(
-        r"^(?:the|a|an|standard|original|vanilla)\s+",
+        r"^(?:the|a|an)\s+",
         "",
         text,
         flags=re.IGNORECASE,
     )
+    # Keep standard/original/vanilla — they signal the introducing paper.
     text = re.sub(
         r"\s+(?:approaches?|methods?|techniques?|papers?)$",
         "",
@@ -231,23 +275,116 @@ def aspect_keywords(aspect: str) -> List[str]:
     """
     Distinctive tokens for a comparison aspect. Generic modifiers like
     "fine-tuning"/"adaptation" appear in almost every title in a fine-tuning
-    corpus, so they can't tell aspects apart — keep them only when the aspect
-    has nothing else.
+    corpus, so they can't tell aspects apart alone — but when the aspect is
+    only a qualifier + modifiers ("partial fine-tuning"), keep the full token
+    list so targeted fetch/title match can still hit "Partial Is Better Than
+    All: Revisiting Fine-tuning...".
     """
     tokens = _keywords(aspect)
+    # Drop canonicality adjectives from keyword set (used only as a scoring prior).
+    tokens = [t for t in tokens if t not in {"standard", "original", "vanilla"}]
     distinctive = [t for t in tokens if t not in _TRAILING_MODIFIERS]
-    return distinctive or tokens
+    if len(distinctive) <= 1:
+        # Qualifier-only aspect: keep compound cues (partial + fine + tuning).
+        return tokens or distinctive
+    return distinctive
+
+
+def _aspect_title_score(title: str, aspect: str) -> float:
+    """How well a title matches an aspect — used to pick preferred papers."""
+    kw = aspect_keywords(aspect)
+    if not kw:
+        return 0.0
+    title_kw = _keywords(title)
+    t_set = set(title_kw)
+    title_l = title.lower()
+    aspect_l = aspect.lower()
+    hits = sum(1 for k in kw if k in t_set)
+    score = hits / max(len(kw), 1)
+    head = next((k for k in kw if k not in _TRAILING_MODIFIERS), kw[0])
+    wants_canonical = bool(
+        re.search(r"\b(?:standard|original|vanilla)\b", aspect_l)
+    )
+    if head and re.match(rf"^{re.escape(head)}\s*:", title_l):
+        score += 0.9 if wants_canonical else 0.7
+    elif head and re.match(rf"^{re.escape(head)}-", title_l):
+        # Concept-Variant titles are the wrong side of "standard X".
+        score -= 0.8 if wants_canonical else 0.5
+    elif title_kw and title_kw[0] == head:
+        score += 0.5
+    elif head in t_set:
+        score += 0.2
+    return score
+
+
+def _lexical_title_rescue(
+    store: "VectorStore",
+    aspect: str,
+    limit: int = 4,
+) -> List[RetrievedChunk]:
+    """
+    When dense retrieval misses a named aspect (e.g. "partial fine-tuning"
+    drowned by LoRA variants), scan titles for lexical keyword overlap and
+    pull one abstract/early chunk per matching paper.
+    """
+    kw = aspect_keywords(aspect)
+    if not kw:
+        return []
+    head = next((k for k in kw if k not in _TRAILING_MODIFIERS), kw[0])
+    try:
+        raw = store.collection.get(include=["documents", "metadatas"])
+    except Exception as e:
+        print(f"[retrieve] lexical title rescue failed: {e}")
+        return []
+
+    docs = raw.get("documents") or []
+    metas = raw.get("metadatas") or []
+    # Best chunk per matching paper, scored by title overlap.
+    best: Dict[str, Tuple[float, RetrievedChunk]] = {}
+    for doc, meta in zip(docs, metas):
+        title = meta.get("title") or ""
+        score = _aspect_title_score(title, aspect)
+        # Require the distinctive head (e.g. "partial") — fine/tuning alone
+        # matches almost every PEFT paper.
+        if head and head not in set(_keywords(title)):
+            continue
+        if score < 0.5:
+            continue
+        arxiv_id = meta.get("arxiv_id") or ""
+        if not arxiv_id:
+            continue
+        chunk = _chunk_from_store_row(
+            doc,
+            meta,
+            dist=max(0.0, 0.55 - 0.1 * score),
+        )
+        prev = best.get(arxiv_id)
+        # Prefer abstract / earlier chunks among equals.
+        rank = (score, 1 if chunk.source == "abstract" else 0, -(chunk.chunk_index or 0))
+        if prev is None or rank > (prev[0], 1 if prev[1].source == "abstract" else 0, -(prev[1].chunk_index or 0)):
+            best[arxiv_id] = (score, chunk)
+
+    ranked = sorted(best.values(), key=lambda p: p[0], reverse=True)
+    return [c for _, c in ranked[:limit]]
 
 
 def _aspect_covered(chunks: List[RetrievedChunk], aspect: str) -> bool:
-    """True if some retrieved title matches the aspect's distinctive tokens."""
-    kw = set(aspect_keywords(aspect))
+    """True if some retrieved title matches the aspect's distinctive head."""
+    kw = aspect_keywords(aspect)
     if not kw:
         return True
+    head = next((k for k in kw if k not in _TRAILING_MODIFIERS), kw[0])
+    # Require the distinctive head (e.g. "partial") — matching only
+    # fine/tuning would mark every PEFT paper as covering "partial fine-tuning".
+    if head:
+        for c in chunks:
+            if head in set(_keywords(c.title)):
+                return True
+        return False
     need = max(1, (len(kw) + 1) // 2)
     for c in chunks:
         title_kw = set(_keywords(c.title))
-        if len(title_kw & kw) >= need:
+        if len(title_kw & set(kw)) >= need:
             return True
     return False
 
@@ -285,22 +422,36 @@ def _rerank_chunks(chunks: List[RetrievedChunk], query: str) -> List[RetrievedCh
         return chunks
 
     definitional = _is_definitional_query(query)
+    typical = bool(
+        re.search(
+            r"\b(?:typical|typically|usually|often|commonly)\b",
+            query.lower(),
+        )
+    )
     rescored = []
     for c in chunks:
         boost = _title_boost(c.title, keywords, query)
         if c.source == "abstract":
             # Abstracts state what a method IS; body chunks discuss details.
-            # Weigh them harder for definitional questions so "what is X?"
-            # answers from the abstract, not a section-7 ablation.
-            boost += 0.08 if definitional else 0.02
+            # Weigh them harder for definitional / typical-value questions so
+            # answers come from the abstract, not a section-7 ablation.
+            if definitional:
+                boost += 0.12
+            elif typical:
+                boost += 0.10
+            else:
+                boost += 0.02
+        elif typical and c.chunk_index > 5:
+            # Ablation tables and late sections often report edge-case minima.
+            boost -= 0.06
         # Mild preference for shorter, concept-focused titles on definitional Qs
         # (introducing papers tend to be terser than surveys).
         if definitional:
             title_len = len(_keywords(c.title))
             if title_len <= 6:
-                boost += 0.03
+                boost += 0.04
             elif title_len >= 12:
-                boost -= 0.03
+                boost -= 0.04
         effective_distance = max(0.0, c.distance - boost)
         rescored.append((effective_distance, c))
 
@@ -382,6 +533,7 @@ def _merge_aspect_results(
     full_query: str,
     top_k: int,
     max_per_paper: Optional[int],
+    aspects: Optional[List[str]] = None,
 ) -> List[RetrievedChunk]:
     """
     Guarantee coverage of each comparison aspect: pick the best paper for
@@ -394,7 +546,15 @@ def _merge_aspect_results(
     # The last group is the full-query pass — skip it for preferred seeds.
     preferred: List[str] = []
     aspect_groups = aspect_results[:-1] if len(aspect_results) > 1 else aspect_results
-    for group in aspect_groups:
+    for idx, group in enumerate(aspect_groups):
+        aspect = aspects[idx] if aspects and idx < len(aspects) else ""
+        if aspect and group:
+            # Prefer the paper whose title best matches the aspect keywords,
+            # not merely the densest chunk (which often belongs to a LoRA variant).
+            best = max(group, key=lambda c: (_aspect_title_score(c.title, aspect), -c.distance))
+            if best.arxiv_id not in preferred:
+                preferred.append(best.arxiv_id)
+                continue
         for pid in _best_paper_ids(group, n=1):
             if pid not in preferred:
                 preferred.append(pid)
@@ -414,7 +574,9 @@ def _merge_aspect_results(
     selected: List[RetrievedChunk] = []
     selected_keys: Set[Tuple[str, int]] = set()
     per_paper: Dict[str, int] = {}
-    limit = max_per_paper or top_k
+    # For A-vs-B compares, default to one chunk per preferred paper so both
+    # sides stay visible in the top_k window.
+    limit = max_per_paper if max_per_paper is not None else 1
 
     def _append(c: RetrievedChunk) -> bool:
         key = (c.arxiv_id, c.chunk_index)
@@ -442,6 +604,40 @@ def _merge_aspect_results(
     return selected[:top_k]
 
 
+def _diversify_papers(
+    chunks: List[RetrievedChunk],
+    top_k: int,
+    max_per_paper: Optional[int],
+) -> List[RetrievedChunk]:
+    """
+    First take one chunk per distinct paper (in reranked order), then fill
+    remaining slots with the normal per-paper cap. Keeps multi-paper synthesis
+    from collapsing onto three chunks of the same LoRA variant.
+    """
+    if not chunks:
+        return []
+    diverse = _cap_per_paper(chunks, top_k, max_per_paper=1)
+    if len(diverse) >= top_k:
+        return diverse
+    seen = {(c.arxiv_id, c.chunk_index) for c in diverse}
+    fill_cap = max_per_paper or 3
+    per_paper: Dict[str, int] = {}
+    for c in diverse:
+        per_paper[c.arxiv_id] = per_paper.get(c.arxiv_id, 0) + 1
+    for c in chunks:
+        if len(diverse) >= top_k:
+            break
+        key = (c.arxiv_id, c.chunk_index)
+        if key in seen:
+            continue
+        if per_paper.get(c.arxiv_id, 0) >= fill_cap:
+            continue
+        diverse.append(c)
+        seen.add(key)
+        per_paper[c.arxiv_id] = per_paper.get(c.arxiv_id, 0) + 1
+    return diverse
+
+
 def retrieve(
     query: str,
     store: Optional[VectorStore] = None,
@@ -463,8 +659,9 @@ def retrieve(
     fetch_k = max(fetch_k, top_k * 6)
 
     aspects = split_comparison_aspects(query) if where is None else []
+    diversify = _wants_paper_diversity(query)
     # Slightly wider net when we need two sides covered from one fetch.
-    if len(aspects) >= 2:
+    if len(aspects) >= 2 or diversify:
         fetch_k = max(fetch_k, top_k * 8)
 
     chunks = _dense_fetch(query, store, fetch_k, where)
@@ -477,18 +674,47 @@ def retrieve(
         # only happens when the pool actually misses a side.
         pool = list(chunks)
         for aspect in aspects:
-            if _aspect_covered(pool, aspect):
-                continue
-            extra = _dense_fetch(aspect, store, max(top_k * 2, 12), where)
-            existing = {(c.arxiv_id, c.chunk_index) for c in pool}
-            pool.extend(
-                c for c in extra if (c.arxiv_id, c.chunk_index) not in existing
+            covered = _aspect_covered(pool, aspect)
+            wants_canonical = bool(
+                re.search(r"\b(?:standard|original|vanilla)\b", aspect.lower())
             )
+            if not covered:
+                extra = _dense_fetch(aspect, store, max(top_k * 2, 12), where)
+                existing = {(c.arxiv_id, c.chunk_index) for c in pool}
+                pool.extend(
+                    c for c in extra if (c.arxiv_id, c.chunk_index) not in existing
+                )
+            # Dense retrieval often still misses sparse lexical matches
+            # ("Partial Is Better Than All" for "partial fine-tuning"), and
+            # "standard X" needs the introducing paper forced into the pool
+            # ahead of X-Variant titles.
+            if not covered or wants_canonical:
+                rescued = _lexical_title_rescue(store, aspect, limit=4)
+                existing = {(c.arxiv_id, c.chunk_index) for c in pool}
+                pool.extend(
+                    c for c in rescued if (c.arxiv_id, c.chunk_index) not in existing
+                )
         aspect_results = [_rerank_chunks(list(pool), aspect) for aspect in aspects]
         aspect_results.append(_rerank_chunks(list(pool), query))
-        return _merge_aspect_results(aspect_results, query, top_k, max_per_paper)
+        # One chunk per paper so both comparison sides stay in top_k.
+        compare_cap = 1 if max_per_paper is None or max_per_paper > 1 else max_per_paper
+        return _merge_aspect_results(
+            aspect_results, query, top_k, compare_cap, aspects=aspects
+        )
 
     chunks = _rerank_chunks(chunks, query)
+    if diversify:
+        # Ensure the introducing paper for a named concept is in the pool
+        # (e.g. original LoRA when asking how papers agree about LoRA).
+        subject = _named_subject_head(query)
+        if subject:
+            rescued = _lexical_title_rescue(store, f"original {subject}", limit=3)
+            existing = {(c.arxiv_id, c.chunk_index) for c in chunks}
+            chunks = list(chunks) + [
+                c for c in rescued if (c.arxiv_id, c.chunk_index) not in existing
+            ]
+            chunks = _rerank_chunks(chunks, query)
+        return _diversify_papers(chunks, top_k, max_per_paper)
     return _cap_per_paper(chunks, top_k, max_per_paper)
 
 

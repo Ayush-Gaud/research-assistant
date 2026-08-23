@@ -43,8 +43,13 @@ VALID_ACTIONS = {"search_arxiv", "retrieve_local", "answer_now", "compare_papers
 
 COMPARE_KEYWORDS = {
     "compare", "comparison", "versus", " vs ", " vs. ",
-    "contrast", "difference", "differ", "which is better",
+    "contrast", "difference", "which is better",
 }
+_COMPARE_WORD_RE = re.compile(
+    r"\b(?:compare|comparison|versus|vs\.?|contrast|difference|differences|differ)\b"
+    r"|\bwhich\s+is\s+better\b",
+    re.IGNORECASE,
+)
 
 # "Do papers agree on how X compares to Y?" is multi-paper synthesis, not a
 # structured A-vs-B compare. Substring "compare" inside "compares" used to
@@ -83,7 +88,10 @@ def query_requests_comparison(query: str) -> bool:
     q = query.lower()
     if _SYNTHESIS_AGREE_RE.search(q):
         return False
-    return any(kw in q for kw in COMPARE_KEYWORDS)
+    # Word-boundary match so "different layers" does not force compare_papers.
+    return bool(_COMPARE_WORD_RE.search(q)) or any(
+        kw in q for kw in COMPARE_KEYWORDS if kw not in ("differ",)
+    )
 
 
 def query_is_self_referential(query: str) -> bool:

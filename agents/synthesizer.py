@@ -58,15 +58,32 @@ Rules:
   another excerpt states the same or earlier version of the idea.
 """
 
-COMPARE_HINTS = {
-    "compare", "comparison", "versus", " vs ", "contrast",
-    "difference", "differ", "which is better", "agree", "tradeoff", "tradeoffs",
-}
+COMPARE_HINTS = (
+    "compare",
+    "comparison",
+    "versus",
+    " vs ",
+    "contrast",
+    "difference",
+    "which is better",
+    "agree",
+    "tradeoff",
+    "tradeoffs",
+)
+# Word-boundary forms that must NOT match inside "different" / "differences".
+_COMPARE_WORD_RE = re.compile(
+    r"\b(?:compare|comparison|versus|vs\.?|contrast|difference|differences|"
+    r"differ|agree|tradeoffs?)\b",
+    re.IGNORECASE,
+)
 
 
 def _query_wants_multi_paper(query: str) -> bool:
     q = query.lower()
-    return any(h in q for h in COMPARE_HINTS) or "across papers" in q or "different papers" in q
+    if "across papers" in q or "different papers" in q:
+        return True
+    # Word-boundary match — substring "differ" must not fire on "different".
+    return bool(_COMPARE_WORD_RE.search(q))
 
 
 def sanitize_answer(text: str) -> str:
@@ -167,7 +184,12 @@ def group_chunks_by_paper(chunks: List[Dict]) -> "OrderedDict[str, List[Dict]]":
     return grouped
 
 
-def build_context_block(grouped: "OrderedDict[str, List[Dict]]") -> str:
+def build_context_block(
+    grouped: "OrderedDict[str, List[Dict]]",
+    *,
+    abstract_only: bool = False,
+    prefer_early_chunks: bool = False,
+) -> str:
     lines = []
     for i, (arxiv_id, paper_chunks) in enumerate(grouped.items(), 1):
         title = paper_chunks[0]["title"]
@@ -175,9 +197,25 @@ def build_context_block(grouped: "OrderedDict[str, List[Dict]]") -> str:
         # questions need — body chunks are often ablation/related-work text
         # that reads badly as a definition. sorted() is stable, so retrieval
         # order is preserved within each source type.
-        ordered = sorted(
-            paper_chunks, key=lambda c: 0 if c.get("source") == "abstract" else 1
-        )
+        if abstract_only:
+            ordered = [c for c in paper_chunks if c.get("source") == "abstract"]
+            if not ordered:
+                ordered = sorted(
+                    paper_chunks,
+                    key=lambda c: (c.get("chunk_index") or 0),
+                )[:1]
+        else:
+            ordered = sorted(
+                paper_chunks, key=lambda c: 0 if c.get("source") == "abstract" else 1
+            )
+            if prefer_early_chunks:
+                ordered = sorted(
+                    ordered,
+                    key=lambda c: (
+                        0 if c.get("source") == "abstract" else 1,
+                        c.get("chunk_index") or 0,
+                    ),
+                )
         truncated = []
         for c in ordered[:2]:
             text = (c.get("text") or "").strip()
@@ -293,18 +331,40 @@ def _query_asks_typical_value(query: str) -> bool:
     )
 
 
+def _rank_grouped_by_title(
+    grouped: "OrderedDict[str, List[Dict]]", query: str
+) -> "OrderedDict[str, List[Dict]]":
+    """
+    Put the best title match first so [1] is the paper the query most
+    clearly names. No paper IDs: uses the same title boost as retrieval.
+    """
+    from rag.retrieve import _title_boost, _keywords
+
+    kw = _keywords(query)
+    scored = []
+    for arxiv_id, paper_chunks in grouped.items():
+        title = (paper_chunks[0].get("title") or "") if paper_chunks else ""
+        avg_dist = 0.5
+        if paper_chunks:
+            avg_dist = sum((c.get("distance") or 0.5) for c in paper_chunks) / len(
+                paper_chunks
+            )
+        score = _title_boost(title, kw, query) - 0.05 * avg_dist
+        scored.append((score, arxiv_id, paper_chunks))
+    scored.sort(key=lambda row: row[0], reverse=True)
+    return OrderedDict((aid, chunks) for _, aid, chunks in scored)
+
+
 def _limit_grouped_for_query(
     grouped: "OrderedDict[str, List[Dict]]", query: str
 ) -> "OrderedDict[str, List[Dict]]":
     """Keep factual answers focused; allow more papers for compare/synthesis."""
     if _query_wants_multi_paper(query):
         max_papers = 3
-    elif _query_is_definitional(query):
-        # Definitional "what is X?" answers should cite one introducing source,
-        # not survey every variant that mentions X.
-        max_papers = 1
     else:
-        max_papers = 2
+        # Single-focus questions (including "what is X?" and "how does X...")
+        # should ground on one best title match, not a second near-miss paper.
+        max_papers = 1
     if len(grouped) <= max_papers:
         return grouped
     return OrderedDict(list(grouped.items())[:max_papers])
@@ -377,6 +437,7 @@ def synthesizer_node(state: dict) -> dict:
         }
 
     grouped = group_chunks_by_paper(chunks)
+    grouped = _rank_grouped_by_title(grouped, query)
     grouped = _limit_grouped_for_query(grouped, query)
 
     queried_id = state.get("_queried_arxiv_id")
@@ -395,7 +456,11 @@ def synthesizer_node(state: dict) -> dict:
                 "tool_calls": state.get("tool_calls", []) + ["synthesizer(paper_not_found)"],
             }
 
-    context_block = build_context_block(grouped)
+    context_block = build_context_block(
+        grouped,
+        abstract_only=_query_is_definitional(query),
+        prefer_early_chunks=_query_asks_typical_value(query),
+    )
     n_sources = len(grouped)
 
     if _query_wants_multi_paper(query):
@@ -414,9 +479,16 @@ def synthesizer_node(state: dict) -> dict:
         )
     if _query_asks_typical_value(query):
         length_hint += (
-            " When the question asks for a typical/usual/common value, prefer "
-            "the range the authors present as standard practice over extreme "
-            "ablation edge cases (e.g. a minimum that 'still works')."
+            " When the question asks for a typical/usual/common value, report "
+            "the range the authors present as standard practice (e.g. ranks "
+            "commonly used in experiments). Do NOT treat a minimum ablation "
+            "rank that 'still works' or 'is already competitive' as the typical "
+            "value — those are edge cases, not the usual setting."
+        )
+    if _query_is_definitional(query):
+        length_hint += (
+            " Prefer the abstract-level definition (what the method is and why "
+            "it exists) over peripheral body details."
         )
 
     user_prompt = f"""Question: {query}
